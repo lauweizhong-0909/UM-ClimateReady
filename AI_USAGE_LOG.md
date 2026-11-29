@@ -255,6 +255,30 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 
 ---
 
+### Log Entry #010: Dev Sprint 3 & Stabilization — Navigation Back-Stack, Rotation State & Small-Screen Polish
+* **Date:** 2026-11-29
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Shell Lead)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 3 (Mid-Sem Dev Sprint 3) stabilization tasks for Role 1: sync `develop` with `main` (PR #7 & #8), resolve bottom-navigation back-stack anomalies, preserve deep-link and quiz UI state across screen rotations, polish small-screen layout spacing, and add `ScenarioQuizViewModelTest`.
+* **Specific Prompts Inputted:**
+  ```text
+  帮我做week3 的task
+  Execute Role 1 Mid-Sem Break / Dev Sprint 3 tasks from the Project Execution Roadmap:
+  1. Lead code integration (sync develop with origin/main).
+  2. Resolve navigation back-stack anomalies (Back button returns to Home tab from other tabs) and screen rotation state retention (MainActivity pendingRecommendedUnitId & QuizFragment active quiz state).
+  3. Polish small-screen UI spacing in HomeFragment.
+  ```
+* **AI Output Received:**
+  - `MainActivity.kt`: Added `OnBackPressedCallback` so pressing system Back on non-Home tabs returns smoothly to `R.id.navigation_home` before exiting; added `onSaveInstanceState` / `savedInstanceState` restoration for `pendingRecommendedUnitId`.
+  - `ScenarioQuizViewModel.kt` & `QuizFragment.kt`: Added `isCompleted` flag and `restoreQuizState()` in `onViewCreated()` so active questions, selected radio options, explanations, and score summary survive screen rotation and theme changes.
+  - `fragment_home.xml`: Added `clipToPadding="false"` on `NestedScrollView` and `layout_marginEnd="8dp"` on the Assessment card title to prevent badge crowding on narrow screens.
+  - `ScenarioQuizViewModelTest.kt`: Added unit tests covering 3-question cap, deterministic scoring, re-answer prevention, `isCompleted` flag, and `resetQuiz()`.
+* **Human Verification, Testing & Modification:**
+  - Synced `develop` with `origin/main` (including Role 3 PR #7 and PR #8).
+  - Executed `./gradlew testDebugUnitTest` and `./gradlew assembleDebug`: all unit test suites passed and debug APK compiled cleanly.
+
+---
+
 *(Team members: please append your sprint log entries below following this standard template after each completed feature)*
 
 ### Log Entry Template (Copy for new entries):

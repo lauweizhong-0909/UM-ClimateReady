@@ -3,6 +3,7 @@ package com.um.climateready
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -69,6 +70,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Handle system Back button: return to Home tab from other tabs before exiting
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.bottomNavigation.selectedItemId != R.id.navigation_home) {
+                    switchTab(R.id.navigation_home)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
         // Explicitly load the initial fragment so default selection on Home isn't swallowed as a reselection
         if (savedInstanceState == null) {
             pendingRecommendedUnitId = consumeRecommendedUnitExtra(intent)
@@ -80,7 +93,14 @@ class MainActivity : AppCompatActivity() {
                 R.id.navigation_home
             }
             binding.bottomNavigation.menu.findItem(targetTab)?.isChecked = true
+        } else {
+            pendingRecommendedUnitId = savedInstanceState.getString(STATE_PENDING_UNIT_ID)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PENDING_UNIT_ID, pendingRecommendedUnitId)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -140,5 +160,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TARGET_TAB = "extra_target_tab"
         const val EXTRA_RECOMMENDED_UNIT_ID = "extra_recommended_unit_id"
+        private const val STATE_PENDING_UNIT_ID = "state_pending_unit_id"
     }
 }

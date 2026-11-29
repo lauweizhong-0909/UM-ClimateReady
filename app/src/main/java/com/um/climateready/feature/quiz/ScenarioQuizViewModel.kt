@@ -23,6 +23,9 @@ class ScenarioQuizViewModel : ViewModel() {
     var score = 0
         private set
 
+    var isCompleted = false
+        private set
+
     val totalQuestions = 3
 
     fun addQuestion(question: QuizUiQuestion): Boolean {
@@ -72,10 +75,15 @@ class ScenarioQuizViewModel : ViewModel() {
                 questions.size == totalQuestions
     }
 
+    fun markCompleted() {
+        isCompleted = true
+    }
+
     fun resetQuiz() {
         questions.clear()
         currentQuestionIndex = 0
         selectedAnswer = null
         score = 0
+        isCompleted = false
     }
 }
