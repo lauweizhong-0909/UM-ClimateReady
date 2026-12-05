@@ -133,6 +133,22 @@ class MicroLearningTest {
         }
     }
 
+    @Test
+    fun allUnitsHaveUniqueCategoryOrderAndCompleteKnowledgeChecks() {
+        val categoryOrders = units.map { it.categoryOrder }.sorted()
+        assertEquals((1..12).toList(), categoryOrders)
+
+        units.forEach { unit ->
+            val kc = unit.knowledgeCheck!!
+            assertFalse("knowledgeCheck.question must not be blank (${unit.id})", kc.question.isBlank())
+            assertFalse("knowledgeCheck.explanation must not be blank (${unit.id})", kc.explanation.isBlank())
+            assertEquals("Option IDs must be A, B, C, D (${unit.id})", listOf("A", "B", "C", "D"), kc.options.map { it.id })
+            kc.options.forEach { opt ->
+                assertFalse("Option ${opt.id} text must not be blank (${unit.id})", opt.text.isBlank())
+            }
+        }
+    }
+
     // =========================================================================
     // GROUP B — Progress Tracking & Duplicate Toggle Tests
     // =========================================================================
@@ -226,6 +242,52 @@ class MicroLearningTest {
         assertFalse("9 completed with <2 in HAZE must NOT unlock post-test", LearningDataHelper.isPostTestUnlocked(all, imbalanced))
     }
 
+    @Test
+    fun applyCompletionStateResetsRemovedUnitsAndFiltersStaleIds() {
+        val all = freshUnits()
+
+        val firstApplied = LearningDataHelper.applyCompletionState(all, setOf("RAIN_01", "STALE_99"))
+        assertEquals(setOf("RAIN_01"), firstApplied)
+        assertTrue(all.first { it.id == "RAIN_01" }.isCompleted)
+
+        val secondApplied = LearningDataHelper.applyCompletionState(all, setOf("HEAT_02"))
+        assertEquals(setOf("HEAT_02"), secondApplied)
+        assertFalse("Removed ID must reset isCompleted to false", all.first { it.id == "RAIN_01" }.isCompleted)
+        assertTrue(all.first { it.id == "HEAT_02" }.isCompleted)
+
+        assertTrue(LearningDataHelper.validCompletedIds(emptyList(), setOf("RAIN_01")).isEmpty())
+    }
+
+    @Test
+    fun completedCountByCategoryCountsPerTopicAndHandlesUnknownCategory() {
+        val all = freshUnits()
+        val completed = setOf("RAIN_01", "RAIN_03", "HEAT_02", "HAZE_01", "HAZE_02", "HAZE_04", "UNKNOWN")
+
+        assertEquals(2, LearningDataHelper.getCompletedCountByCategory(all, completed, LearningDataHelper.CATEGORY_HEAVY_RAIN))
+        assertEquals(1, LearningDataHelper.getCompletedCountByCategory(all, completed, LearningDataHelper.CATEGORY_EXTREME_HEAT))
+        assertEquals(3, LearningDataHelper.getCompletedCountByCategory(all, completed, LearningDataHelper.CATEGORY_HAZE))
+        assertEquals(0, LearningDataHelper.getCompletedCountByCategory(all, completed, "UNKNOWN_TOPIC"))
+    }
+
+    @Test
+    fun postTestUnlockHandlesEmptyAllTwelveAndRelockWhenToggledOff() {
+        val all = freshUnits()
+        assertFalse(LearningDataHelper.isPostTestUnlocked(all, emptySet()))
+
+        val allTwelve = all.map { it.id }.toSet()
+        assertTrue(LearningDataHelper.isPostTestUnlocked(all, allTwelve))
+
+        // 10 completed (4 RAIN, 4 HEAT, 2 HAZE) -> unlocked; toggling off HAZE_02 drops HAZE to 1 -> re-locks
+        var tenCompleted = setOf(
+            "RAIN_01", "RAIN_02", "RAIN_03", "RAIN_04",
+            "HEAT_01", "HEAT_02", "HEAT_03", "HEAT_04",
+            "HAZE_01", "HAZE_02"
+        )
+        assertTrue(LearningDataHelper.isPostTestUnlocked(all, tenCompleted))
+        tenCompleted = LearningDataHelper.toggleUnitCompletion(all, tenCompleted, "HAZE_02", false)
+        assertFalse(LearningDataHelper.isPostTestUnlocked(all, tenCompleted))
+    }
+
     // =========================================================================
     // GROUP C — Corrupt/Empty JSON, Filter State Persistence & Deep-Link Tests
     // =========================================================================
@@ -317,5 +379,94 @@ class MicroLearningTest {
         assertEquals("RAIN_03", resolved?.id)
         assertNull(LearningDataHelper.resolveUnitById(units, "DOES_NOT_EXIST"))
         assertNull(LearningDataHelper.resolveUnitById(units, ""))
+    }
+
+    @Test
+    fun sanitizeDisplayTextStripsPdfFootersAndNormalizesWhitespace() {
+        assertEquals("", LearningDataHelper.sanitizeDisplayText(null))
+        assertEquals("", LearningDataHelper.sanitizeDisplayText("   \n\t "))
+
+        val dirty = "Afternoon   rain   bursts.\nUM ClimateReady • Module 2 Micro-Learning Curriculum\nPage 2 of 7\nStay safe."
+        assertEquals("Afternoon rain bursts. Stay safe.", LearningDataHelper.sanitizeDisplayText(dirty))
+
+        val hyphenFooter = "Heat index warning. UM ClimateReady - Module 2 Micro-Learning Curriculum Page 4 of 7"
+        assertEquals("Heat index warning.", LearningDataHelper.sanitizeDisplayText(hyphenFooter))
+    }
+
+    @Test
+    fun parseLearningUnitsHandlesPartialKnowledgeCheckAndTrimsFields() {
+        val json = """
+            [
+              {
+                "id": "  HEAT_01 ",
+                "globalOrder": 5,
+                "categoryOrder": 5,
+                "category": " EXTREME_HEAT ",
+                "title": "  Heat   Index  ",
+                "summary": "Summary",
+                "realWorldExample": "Example",
+                "umStudentTip": "Tip",
+                "takeaway": "Takeaway",
+                "knowledgeCheck": {
+                  "question": "   ",
+                  "options": [{"id": "A", "text": "Opt"}],
+                  "correctOptionId": "A",
+                  "explanation": "Exp"
+                }
+              },
+              {
+                "id": "HAZE_01",
+                "globalOrder": 9,
+                "categoryOrder": 9,
+                "category": "HAZE_AIR_QUALITY",
+                "title": "PM2.5 Basics",
+                "summary": "Summary",
+                "realWorldExample": "Example",
+                "umStudentTip": "Tip",
+                "takeaway": "Takeaway",
+                "knowledgeCheck": {
+                  "question": "Valid question?",
+                  "options": [
+                    {"id": "A", "text": "  Valid option  "},
+                    {"id": "", "text": "Missing ID"},
+                    {"id": "B", "text": "   "}
+                  ],
+                  "correctOptionId": " A ",
+                  "explanation": "  Clear   explanation "
+                }
+              }
+            ]
+        """.trimIndent()
+
+        val parsed = LearningDataHelper.parseLearningUnitsJson(json)
+        assertEquals(2, parsed.size)
+
+        val first = parsed[0]
+        assertEquals("HEAT_01", first.id)
+        assertEquals("EXTREME_HEAT", first.category)
+        assertEquals("Heat Index", first.title)
+        assertNull("KnowledgeCheck with blank question should be dropped", first.knowledgeCheck)
+
+        val second = parsed[1]
+        assertNotNull(second.knowledgeCheck)
+        assertEquals(1, second.knowledgeCheck!!.options.size)
+        assertEquals("Valid option", second.knowledgeCheck!!.options.first().text)
+        assertEquals("A", second.knowledgeCheck!!.correctOptionId)
+        assertEquals("Clear explanation", second.knowledgeCheck!!.explanation)
+    }
+
+    @Test
+    fun learningViewModelDeepLinkIsCaseInsensitiveAndIgnoresBlankIds() {
+        val viewModel = LearningViewModel(SavedStateHandle())
+
+        assertNull(viewModel.consumeDeepLinkUnitId(null))
+        assertNull(viewModel.consumeDeepLinkUnitId("   "))
+
+        assertEquals("rain_01", viewModel.consumeDeepLinkUnitId(" rain_01 "))
+        assertNull(
+            "Same ID with different casing must still be deduplicated",
+            viewModel.consumeDeepLinkUnitId("RAIN_01")
+        )
+        assertEquals("HEAT_04", viewModel.consumeDeepLinkUnitId("HEAT_04"))
     }
 }
