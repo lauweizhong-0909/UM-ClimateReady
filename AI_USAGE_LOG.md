@@ -279,6 +279,31 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 
 ---
 
+### Log Entry #011: Week 9 System Testing, Release Hardening & NFR Verification — Module 2 Climate Micro-Learning
+* **Date:** 2026-12-05
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 9 release readiness, cross-module & configuration-change verification, layout/accessibility hardening, and expanded unit/instrumented test coverage for Module 2.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan I am the Micro-Learning (M2) Lead for UM-ClimateReady, working on our Week 9 deliverables.
+  [Audit DEVELOPMENT_PLAN_AI_GUIDE.md, README.md, AI_USAGE_LOG.md, M2 files, HomeFragment, MainActivity, and MicroLearningTest.kt; create Week 9 implementation plan covering remaining deliverables, regression/rotation/dark-mode verification, keepRules/rules.keep & code cleanup, expanded MicroLearningTest + instrumented tests, and README/AI_USAGE_LOG updates.]
+  ```
+  *(After plan approval, executed all 5 implementation and verification steps.)*
+* **AI Output Received:**
+  - `app/src/main/keepRules/rules.keep`: Added R8/ProGuard keep rules for `com.um.climateready.core.model.**` and Gson generic `TypeToken` signatures/annotations for release builds.
+  - `feature/learning/LessonDetailBottomSheet.kt`: Removed unused `onDismissCallback`, validated restored `selectedOptionId` against valid `KnowledgeCheck` options across rotation, and added edge-to-edge bottom system-bar inset padding.
+  - `res/layout/item_lesson_card.xml` & `res/layout/bottom_sheet_lesson_detail.xml`: Constrained category badge width against completion checkmark for narrow screens/large font scaling, adjusted unit badge sizing (`42dp`, `includeFontPadding="false"`), and added vertical padding/clipToPadding for multi-line options and bottom scroll clearance.
+  - `test/.../MicroLearningTest.kt`: Expanded from 18 to 25 JUnit unit tests covering `categoryOrder` uniqueness, Knowledge Check field/option invariants, `sanitizeDisplayText()` PDF-footer variants, partial `knowledgeCheck` JSON recovery, `applyCompletionState()` stale-ID reset, per-category counts, post-test re-lock boundaries, and case-insensitive deep-link deduplication.
+  - `androidTest/.../MicroLearningInstrumentedTest.kt`: Added instrumented tests verifying `LearningRepository` asset loading, `SharedPreferences` persistence, and `AssessmentRepository` Post-Test unlock synchronization.
+  - Updated `README.md` Module 2 summary line.
+* **Human Verification, Testing & Modification:**
+  - Verified cross-module contracts across `HomeFragment.kt`, `MainActivity.kt`, `AssessmentResultFragment.kt`, `ScoringEngine.kt`, `LearningRepository.kt`, and `AssetDataManager.kt` without modifying teammates' module logic.
+  - Executed `./gradlew.bat testDebugUnitTest --console=plain`: all 54 unit tests across 7 suites (`MicroLearningTest`: 25, `AiJsonValidatorTest`: 10, `ScoringEngineTest`: 8, `ResourceFilterTest`: 5, `AssetSeedDataTest`: 4, `ScenarioQuizViewModelTest`: 1, `ExampleUnitTest`: 1) passed with 0 failures and 0 skipped.
+  - Executed `./gradlew.bat lintDebug assembleDebug assembleRelease assembleDebugAndroidTest --console=plain`: `BUILD SUCCESSFUL` with R8 release minification (`minifyReleaseWithR8`), debug/release/androidTest APK packaging, and zero M2 lint errors.
+
+---
+
 *(Team members: please append your sprint log entries below following this standard template after each completed feature)*
 
 ### Log Entry Template (Copy for new entries):
