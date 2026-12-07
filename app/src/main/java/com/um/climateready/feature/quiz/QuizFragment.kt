@@ -99,7 +99,12 @@ class QuizFragment : Fragment() {
 
         viewModel.resetQuiz()
 
-        val selectedQuestions = scenarios.shuffled().take(3)
+        val selectedQuestions = scenarios
+            .groupBy { it.category }
+            .values
+            .mapNotNull { it.randomOrNull() }
+            .shuffled()
+            .take(3)
 
         selectedQuestions.forEach { source ->
             val fallback = QuizUiQuestion(
