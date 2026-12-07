@@ -24,18 +24,41 @@ class AiQuestionClient(
         if (apiKey.isBlank()) return null
 
         val prompt = """
-            Create one multiple-choice climate preparedness
-            question about this scenario: $scenario
+    Generate ONE climate preparedness multiple-choice
+    question based on this scenario:
 
-            Return ONLY a JSON object with:
-            "question": non-empty question text
-            "options": object with A, B, C, D
-            "correctAnswer": one of A, B, C, D
-            "explanation": non-empty explanation
+    $scenario
 
-            All four options must be non-empty.
-            No markdown formatting.
-        """.trimIndent()
+    Return ONLY a JSON object with these fields:
+
+    {
+        "status": "ok",
+        "category": "HEAVY_RAIN",
+        "scenario": "Scenario narrative and question",
+        "options": {
+            "A": "Option A",
+            "B": "Option B",
+            "C": "Option C",
+            "D": "Option D"
+        },
+        "correctOptionId": "B",
+        "explanation": "Explanation of the correct answer",
+        "relatedLearningUnitId": "RAIN_01"
+    }
+
+    Requirements:
+    - Choose the category based on the scenario.
+    - HEAVY_RAIN: RAIN_01 to RAIN_04.
+    - EXTREME_HEAT: HEAT_01 to HEAT_04.
+    - HAZE_AIR_QUALITY: HAZE_01 to HAZE_04.
+    - Scenario narrative must contain 50-80 words.
+    - Provide exactly four distinct options.
+    - Only one answer can be correct.
+    - Explanation must be non-empty.
+    - Learning unit must match the category.
+    - No markdown formatting.
+    - Return valid JSON only.
+""".trimIndent()
 
         return try {
             val payload = JSONObject()

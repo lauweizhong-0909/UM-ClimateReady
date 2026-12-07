@@ -16,20 +16,25 @@ class QuizQuestionProviderTest {
             "D" to "Option D"
         ),
         correctAnswer = "B",
-        explanation = "Offline explanation"
+        explanation = "Offline explanation",
+        category = "HEAVY_RAIN",
+        relatedLearningUnitId = "RAIN_01"
     )
 
     private val validJson = """
         {
-            "question": "AI climate question",
+            "status": "ok",
+            "category": "HEAVY_RAIN",
+            "scenario": "What should students do during heavy rain on campus?",
             "options": {
                 "A": "AI Option A",
                 "B": "AI Option B",
                 "C": "AI Option C",
                 "D": "AI Option D"
             },
-            "correctAnswer": "C",
-            "explanation": "AI explanation"
+            "correctOptionId": "C",
+            "explanation": "AI explanation",
+            "relatedLearningUnitId": "RAIN_02"
         }
     """.trimIndent()
 
@@ -41,11 +46,16 @@ class QuizQuestionProviderTest {
             "Climate scenario", fallback
         )
 
-        assertEquals("AI climate question", result.question)
+        assertEquals(
+            "What should students do during heavy rain on campus?",
+            result.question
+        )
         assertEquals("C", result.correctAnswer)
         assertEquals("AI explanation", result.explanation)
         assertEquals("AI Option A", result.options["A"])
         assertEquals(4, result.options.size)
+        assertEquals("HEAVY_RAIN", result.category)
+        assertEquals("RAIN_02", result.relatedLearningUnitId)
     }
 
     @Test
@@ -54,47 +64,67 @@ class QuizQuestionProviderTest {
             "Invalid JSON"
         }
 
-        val result = provider.getQuestion(
-            "Climate scenario", fallback
+        assertEquals(
+            fallback,
+            provider.getQuestion("Climate scenario", fallback)
         )
-
-        assertEquals(fallback, result)
     }
 
     @Test
     fun testNullResponse_usesFallback() {
         val provider = QuizQuestionProvider { null }
 
-        val result = provider.getQuestion(
-            "Climate scenario", fallback
+        assertEquals(
+            fallback,
+            provider.getQuestion("Climate scenario", fallback)
         )
-
-        assertEquals(fallback, result)
     }
 
     @Test
-    fun testException_usesFallback() {
+    fun testNetworkException_usesFallback() {
         val provider = QuizQuestionProvider {
             throw java.io.IOException("Network unavailable")
         }
 
-        val result = provider.getQuestion(
-            "Climate scenario", fallback
+        assertEquals(
+            fallback,
+            provider.getQuestion("Climate scenario", fallback)
         )
+    }
 
-        assertEquals(fallback, result)
+    @Test
+    fun testTimeout_usesFallback() {
+        val provider = QuizQuestionProvider {
+            throw java.net.SocketTimeoutException("Timeout")
+        }
+
+        assertEquals(
+            fallback,
+            provider.getQuestion("Climate scenario", fallback)
+        )
     }
 
     @Test
     fun testIncompleteJson_usesFallback() {
         val provider = QuizQuestionProvider {
-            """{"question":"Incomplete question"}"""
+            """{"status":"ok"}"""
         }
 
-        val result = provider.getQuestion(
-            "Climate scenario", fallback
+        assertEquals(
+            fallback,
+            provider.getQuestion("Climate scenario", fallback)
         )
+    }
 
-        assertEquals(fallback, result)
+    @Test
+    fun testInvalidLearningUnit_usesFallback() {
+        val provider = QuizQuestionProvider {
+            validJson.replace("RAIN_02", "HEAT_01")
+        }
+
+        assertEquals(
+            fallback,
+            provider.getQuestion("Climate scenario", fallback)
+        )
     }
 }

@@ -7,7 +7,9 @@ data class QuizUiQuestion(
     val question: String,
     val options: Map<String, String>,
     val correctAnswer: String,
-    val explanation: String
+    val explanation: String,
+    val category: String = "",
+    val relatedLearningUnitId: String = ""
 )
 
 class ScenarioQuizViewModel : ViewModel() {

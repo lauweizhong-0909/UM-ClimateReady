@@ -22,11 +22,13 @@ class QuizQuestionProvider(
             val options = json.getJSONObject("options")
 
             QuizUiQuestion(
-                question = json.getString("question"),
+                question = json.getString("scenario"),
                 options = listOf("A", "B", "C", "D")
                     .associateWith { options.getString(it) },
-                correctAnswer = json.getString("correctAnswer"),
-                explanation = json.getString("explanation")
+                correctAnswer = json.getString("correctOptionId"),
+                explanation = json.getString("explanation"),
+                category = json.getString("category"),
+                relatedLearningUnitId = json.getString("relatedLearningUnitId")
             )
 
         } catch (e: Exception) {
