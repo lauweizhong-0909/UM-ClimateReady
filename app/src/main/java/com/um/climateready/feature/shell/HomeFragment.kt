@@ -14,6 +14,7 @@ import com.um.climateready.core.util.ResultColorMapper
 import com.um.climateready.core.util.ScoreBand
 import com.um.climateready.core.util.ScoringEngine
 import com.um.climateready.data.repository.AssessmentRepository
+import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.LearningRepository
 import com.um.climateready.databinding.FragmentHomeBinding
 import com.um.climateready.feature.assessment.AssessmentActivity
@@ -25,6 +26,7 @@ class HomeFragment : Fragment() {
 
     private lateinit var assessmentRepository: AssessmentRepository
     private lateinit var learningRepository: LearningRepository
+    private lateinit var environmentRepository: EnvironmentRepository
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -34,6 +36,7 @@ class HomeFragment : Fragment() {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         assessmentRepository = AssessmentRepository(requireContext())
         learningRepository = LearningRepository(requireContext())
+        environmentRepository = EnvironmentRepository(requireContext())
         return binding.root
     }
 
@@ -69,6 +72,15 @@ class HomeFragment : Fragment() {
 
     private fun updateDashboardUI() {
         if (_binding == null) return
+
+        // --- 0. Environmental Status Banner ---
+        val envStatus = environmentRepository.fetchEnvironmentalStatus()
+        binding.tvStatusBadge.text = when (envStatus.statusBadge) {
+            com.um.climateready.core.model.DataSourceStatus.LIVE -> "LIVE • ${envStatus.locationLabel}"
+            com.um.climateready.core.model.DataSourceStatus.CACHED -> "CACHED • ${envStatus.locationLabel}"
+            com.um.climateready.core.model.DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE • ${envStatus.locationLabel}"
+        }
+        binding.tvStatusDesc.text = envStatus.readingValue
 
         // --- 1. Learning Progress Card ---
         val completedCount = learningRepository.getCompletedCount()
