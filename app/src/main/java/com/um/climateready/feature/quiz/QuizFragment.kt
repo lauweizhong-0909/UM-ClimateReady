@@ -19,6 +19,7 @@ class QuizFragment : Fragment() {
 
     private val viewModel: ScenarioQuizViewModel by viewModels()
 
+    private val questionProvider = QuizQuestionProvider()
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -101,16 +102,21 @@ class QuizFragment : Fragment() {
         val selectedQuestions = scenarios.shuffled().take(3)
 
         selectedQuestions.forEach { source ->
-            viewModel.addQuestion(
-                QuizUiQuestion(
-                    question = source.scenario,
-                    options = source.options.associate {
-                        it.id to it.text
-                    },
-                    correctAnswer = source.correctOptionId,
-                    explanation = source.explanation
-                )
+            val fallback = QuizUiQuestion(
+                question = source.scenario,
+                options = source.options.associate {
+                    it.id to it.text
+                },
+                correctAnswer = source.correctOptionId,
+                explanation = source.explanation
             )
+
+            val question = questionProvider.getQuestion(
+                scenario = source.scenario,
+                fallback = fallback
+            )
+
+            viewModel.addQuestion(question)
         }
 
         binding.introCard.visibility = View.GONE
