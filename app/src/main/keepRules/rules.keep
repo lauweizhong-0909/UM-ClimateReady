@@ -4,9 +4,11 @@
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve generic TypeToken signatures and annotations used by Gson JSON parsing
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+
+# Preserve JSON data model classes and fields parsed via Gson reflection (M1, M2, M3, M5)
+-keep class com.um.climateready.core.model.** { *; }
+-keepclassmembers class com.um.climateready.core.model.** { *; }
+-keep class * extends com.google.gson.reflect.TypeToken

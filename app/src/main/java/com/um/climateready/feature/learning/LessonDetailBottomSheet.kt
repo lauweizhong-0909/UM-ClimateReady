@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
@@ -32,9 +34,6 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
 
     private var selectedOptionId: String? = null
-
-    /** Optional legacy callback retained for direct programmatic callers. */
-    var onDismissCallback: (() -> Unit)? = null
 
     companion object {
         const val REQUEST_KEY_LESSON_UPDATED = "request_key_lesson_updated"
@@ -61,6 +60,12 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, systemBars.bottom)
+            insets
+        }
 
         selectedOptionId = savedInstanceState?.getString(STATE_SELECTED_OPTION_ID)
 
@@ -125,10 +130,12 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
                 }
             }
 
-            // Restore prior answer state after screen rotation
+            // Restore prior answer state after screen rotation if the saved ID matches a valid option
             val restoredId = selectedOptionId
-            if (!restoredId.isNullOrBlank()) {
+            if (!restoredId.isNullOrBlank() && kc.options.any { it.id == restoredId }) {
                 onOptionSelected(restoredId, kc, optionButtons)
+            } else {
+                selectedOptionId = null
             }
         }
     }
@@ -201,7 +208,6 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
         parentFragmentManager.setFragmentResult(REQUEST_KEY_LESSON_UPDATED, Bundle.EMPTY)
-        onDismissCallback?.invoke()
     }
 
     override fun onDestroyView() {
