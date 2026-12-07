@@ -140,4 +140,38 @@ class AiJsonValidatorTest {
         val emptyChoice = validJson.replace("\"correctAnswer\": \"B\"", "\"correctAnswer\": \"\"")
         assertFalse("Empty correct answer must return false", AiJsonValidator.validate(emptyChoice))
     }
+    @Test
+    fun testNonStringQuestion_returnsFalse() {
+        val json = org.json.JSONObject(validJson)
+        json.put("question", 123)
+        assertFalse(AiJsonValidator.validate(json.toString()))
+    }
+
+    @Test
+    fun testNullExplanation_returnsFalse() {
+        val json = org.json.JSONObject(validJson)
+        json.put("explanation", org.json.JSONObject.NULL)
+        assertFalse(AiJsonValidator.validate(json.toString()))
+    }
+
+    @Test
+    fun testExtraOption_returnsFalse() {
+        val json = org.json.JSONObject(validJson)
+        json.getJSONObject("options").put("E", "Extra option")
+        assertFalse(AiJsonValidator.validate(json.toString()))
+    }
+
+    @Test
+    fun testNonStringOption_returnsFalse() {
+        val json = org.json.JSONObject(validJson)
+        json.getJSONObject("options").put("A", true)
+        assertFalse(AiJsonValidator.validate(json.toString()))
+    }
+
+    @Test
+    fun testTrailingContent_returnsFalse() {
+        assertFalse(
+            AiJsonValidator.validate(validJson + " extra text")
+        )
+    }
 }

@@ -1,31 +1,45 @@
-
 package com.um.climateready.feature.quiz
 
 import org.json.JSONObject
+import org.json.JSONTokener
 
 object AiJsonValidator {
 
+    private val choices = setOf("A", "B", "C", "D")
+
     fun validate(json: String): Boolean {
         return try {
-            val question = JSONObject(json)
+            val tokener = JSONTokener(json)
+            val question = tokener.nextValue() as? JSONObject
+                ?: return false
 
-            val questionText = question.getString("question")
-            val options = question.getJSONObject("options")
-            val correctAnswer = question.getString("correctAnswer")
-            val explanation = question.getString("explanation")
+            if (tokener.nextClean() != '\u0000') {
+                return false
+            }
+
+            val questionText = question.opt("question") as? String
+                ?: return false
+
+            val explanation = question.opt("explanation") as? String
+                ?: return false
+
+            val correctAnswer = question.opt("correctAnswer") as? String
+                ?: return false
+
+            val options = question.optJSONObject("options")
+                ?: return false
 
             if (questionText.isBlank() || explanation.isBlank()) {
                 return false
             }
 
-            val choices = listOf("A", "B", "C", "D")
-
-            if (!choices.all { options.has(it) }) {
+            if (options.length() != 4) {
                 return false
             }
 
-            if (choices.any {
-                    options.getString(it).isBlank()
+            if (!choices.all { key ->
+                    val value = options.opt(key)
+                    value is String && value.isNotBlank()
                 }) {
                 return false
             }
