@@ -46,10 +46,38 @@ class QuizFragment : Fragment() {
 
         binding.btnNextQuestion.setOnClickListener {
             if (viewModel.isFinished()) {
-                finishQuiz()
+                finishQuiz(showToast = true)
             } else if (viewModel.nextQuestion()) {
                 displayQuestion()
             }
+        }
+
+        restoreQuizState()
+    }
+
+    private fun restoreQuizState() {
+        if (viewModel.isCompleted) {
+            binding.introCard.visibility = View.GONE
+            binding.quizContainer.visibility = View.VISIBLE
+            finishQuiz(showToast = false)
+            return
+        }
+
+        val currentQuestion = viewModel.getCurrentQuestion() ?: return
+        binding.introCard.visibility = View.GONE
+        binding.quizContainer.visibility = View.VISIBLE
+        displayQuestion()
+
+        val savedAnswer = viewModel.selectedAnswer
+        if (savedAnswer != null) {
+            when (savedAnswer) {
+                "A" -> binding.rbA.isChecked = true
+                "B" -> binding.rbB.isChecked = true
+                "C" -> binding.rbC.isChecked = true
+                "D" -> binding.rbD.isChecked = true
+            }
+            val isCorrect = savedAnswer == currentQuestion.correctAnswer
+            showAnswerFeedback(isCorrect)
         }
     }
 
@@ -142,7 +170,10 @@ class QuizFragment : Fragment() {
         }
 
         val isCorrect = viewModel.selectAnswer(answer)
+        showAnswerFeedback(isCorrect)
+    }
 
+    private fun showAnswerFeedback(isCorrect: Boolean) {
         val result = if (isCorrect) {
             "Correct!"
         } else {
@@ -173,7 +204,8 @@ class QuizFragment : Fragment() {
             }
     }
 
-    private fun finishQuiz() {
+    private fun finishQuiz(showToast: Boolean = true) {
+        viewModel.markCompleted()
         binding.tvProgress.text = "Quiz Completed!"
         binding.tvQuestion.text =
             "Your Score: ${viewModel.score} / 3"
@@ -183,11 +215,13 @@ class QuizFragment : Fragment() {
         binding.btnSubmitAnswer.visibility = View.GONE
         binding.btnNextQuestion.visibility = View.GONE
 
-        Toast.makeText(
-            requireContext(),
-            "Quiz completed!",
-            Toast.LENGTH_SHORT
-        ).show()
+        if (showToast) {
+            Toast.makeText(
+                requireContext(),
+                "Quiz completed!",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     override fun onDestroyView() {

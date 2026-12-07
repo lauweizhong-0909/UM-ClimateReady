@@ -1,7 +1,9 @@
 package com.um.climateready
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -9,7 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
 import com.um.climateready.databinding.ActivityMainBinding
-import com.um.climateready.feature.assessment.AssessmentFragment
+import com.um.climateready.feature.explorer.ExplorerFragment
 import com.um.climateready.feature.learning.LearningFragment
 import com.um.climateready.feature.quiz.QuizFragment
 import com.um.climateready.feature.resources.ResourcesFragment
@@ -18,6 +20,7 @@ import com.um.climateready.feature.shell.HomeFragment
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var pendingRecommendedUnitId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -25,8 +28,12 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Set status bar icons to dark since our app has a light background
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
+        val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isNightMode
+            isAppearanceLightNavigationBars = !isNightMode
+        }
 
         // Handle System Bar Insets (Status Bar at top, Gesture/Nav Bar at bottom)
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { _, insets ->
@@ -44,49 +51,104 @@ class MainActivity : AppCompatActivity() {
 
         // Setup BottomNavigationView (5 Tabs: Home, Learn, AI Quiz, Explorer, Directory)
         binding.bottomNavigation.setOnItemSelectedListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.navigation_home -> {
-                    replaceFragment(HomeFragment())
-                    true
+            loadFragmentForTab(menuItem.itemId)
+        }
+
+        // Avoid recreating the active tab on re-tap; forward deep-link if Learning is already active
+        binding.bottomNavigation.setOnItemReselectedListener { menuItem ->
+            if (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) == null) {
+                loadFragmentForTab(menuItem.itemId)
+                return@setOnItemReselectedListener
+            }
+            if (menuItem.itemId == R.id.navigation_learning) {
+                val unitId = pendingRecommendedUnitId
+                if (!unitId.isNullOrBlank()) {
+                    pendingRecommendedUnitId = null
+                    val current = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? LearningFragment
+                    current?.openRecommendedUnit(unitId, forceResetHistory = true)
                 }
-                R.id.navigation_learning -> {
-                    replaceFragment(LearningFragment())
-                    true
-                }
-                R.id.navigation_quiz -> {
-                    replaceFragment(QuizFragment())
-                    true
-                }
-                R.id.navigation_explorer -> {
-                    replaceFragment(com.um.climateready.feature.explorer.ExplorerFragment())
-                    true
-                }
-                R.id.navigation_resources -> {
-                    replaceFragment(ResourcesFragment())
-                    true
-                }
-                else -> false
             }
         }
 
-        // Set default fragment on first launch
+        // Handle system Back button: return to Home tab from other tabs before exiting
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.bottomNavigation.selectedItemId != R.id.navigation_home) {
+                    switchTab(R.id.navigation_home)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        // Explicitly load the initial fragment so default selection on Home isn't swallowed as a reselection
         if (savedInstanceState == null) {
-            val targetTab = intent.getIntExtra(EXTRA_TARGET_TAB, R.id.navigation_home)
-            binding.bottomNavigation.selectedItemId = targetTab
+            pendingRecommendedUnitId = consumeRecommendedUnitExtra(intent)
+            val requestedTab = intent.getIntExtra(EXTRA_TARGET_TAB, R.id.navigation_home)
+            val targetTab = if (loadFragmentForTab(requestedTab)) {
+                requestedTab
+            } else {
+                loadFragmentForTab(R.id.navigation_home)
+                R.id.navigation_home
+            }
+            binding.bottomNavigation.menu.findItem(targetTab)?.isChecked = true
+        } else {
+            pendingRecommendedUnitId = savedInstanceState.getString(STATE_PENDING_UNIT_ID)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PENDING_UNIT_ID, pendingRecommendedUnitId)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        pendingRecommendedUnitId = consumeRecommendedUnitExtra(intent)
         val targetTab = intent.getIntExtra(EXTRA_TARGET_TAB, -1)
         if (targetTab != -1) {
-            switchTab(targetTab)
+            if (binding.bottomNavigation.selectedItemId == targetTab) {
+                if (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) == null) {
+                    loadFragmentForTab(targetTab)
+                } else if (targetTab == R.id.navigation_learning) {
+                    val unitId = pendingRecommendedUnitId
+                    pendingRecommendedUnitId = null
+                    val current = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? LearningFragment
+                    current?.openRecommendedUnit(unitId, forceResetHistory = true)
+                }
+            } else {
+                switchTab(targetTab)
+            }
         }
     }
 
     fun switchTab(menuItemId: Int) {
         binding.bottomNavigation.selectedItemId = menuItemId
+    }
+
+    private fun loadFragmentForTab(menuItemId: Int): Boolean {
+        val fragment = when (menuItemId) {
+            R.id.navigation_home -> HomeFragment()
+            R.id.navigation_learning -> {
+                val unitId = pendingRecommendedUnitId
+                pendingRecommendedUnitId = null
+                LearningFragment.newInstance(unitId)
+            }
+            R.id.navigation_quiz -> QuizFragment()
+            R.id.navigation_explorer -> ExplorerFragment()
+            R.id.navigation_resources -> ResourcesFragment()
+            else -> return false
+        }
+        replaceFragment(fragment)
+        return true
+    }
+
+    private fun consumeRecommendedUnitExtra(intent: Intent?): String? {
+        val unitId = intent?.getStringExtra(EXTRA_RECOMMENDED_UNIT_ID)
+        intent?.removeExtra(EXTRA_RECOMMENDED_UNIT_ID)
+        return unitId
     }
 
     private fun replaceFragment(fragment: Fragment) {
@@ -98,5 +160,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TARGET_TAB = "extra_target_tab"
         const val EXTRA_RECOMMENDED_UNIT_ID = "extra_recommended_unit_id"
+        private const val STATE_PENDING_UNIT_ID = "state_pending_unit_id"
     }
 }
