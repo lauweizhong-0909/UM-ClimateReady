@@ -11,7 +11,11 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.um.climateready.core.database.AssetDataManager
 import com.um.climateready.databinding.FragmentQuizBinding
-
+import com.um.climateready.BuildConfig
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 class QuizFragment : Fragment() {
 
     private var _binding: FragmentQuizBinding? = null
@@ -19,7 +23,13 @@ class QuizFragment : Fragment() {
 
     private val viewModel: ScenarioQuizViewModel by viewModels()
 
-    private val questionProvider = QuizQuestionProvider()
+    private val aiClient = AiQuestionClient(
+        BuildConfig.AI_API_KEY
+    )
+
+    private val questionProvider = QuizQuestionProvider { scenario ->
+        aiClient.generateQuestion(scenario)
+    }
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -88,17 +98,6 @@ class QuizFragment : Fragment() {
 
         val scenarios = dataManager.scenarioQuestions
 
-        if (scenarios.size < 3) {
-            Toast.makeText(
-                requireContext(),
-                "Not enough scenario questions.",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        viewModel.resetQuiz()
-
         val selectedQuestions = scenarios
             .groupBy { it.category }
             .values
@@ -106,29 +105,68 @@ class QuizFragment : Fragment() {
             .shuffled()
             .take(3)
 
-        selectedQuestions.forEach { source ->
-            val fallback = QuizUiQuestion(
-                question = source.scenario,
-                options = source.options.associate {
-                    it.id to it.text
-                },
-                correctAnswer = source.correctOptionId,
-                explanation = source.explanation
-            )
-
-            val question = questionProvider.getQuestion(
-                scenario = source.scenario,
-                fallback = fallback
-            )
-
-            viewModel.addQuestion(question)
+        if (selectedQuestions.size < 3) {
+            Toast.makeText(
+                requireContext(),
+                "Not enough scenario categories.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
         }
 
-        binding.introCard.visibility = View.GONE
-        binding.quizContainer.visibility = View.VISIBLE
+        binding.btnStartScenarioQuiz.isEnabled = false
+        val originalText = binding.btnStartScenarioQuiz.text
+        binding.btnStartScenarioQuiz.text = "Loading questions..."
 
-        displayQuestion()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val questions = withContext(Dispatchers.IO) {
+                    selectedQuestions.map { source ->
+                        val fallback = QuizUiQuestion(
+                            question = source.scenario,
+                            options = source.options.associate {
+                                it.id to it.text
+                            },
+                            correctAnswer = source.correctOptionId,
+                            explanation = source.explanation,
+                            category = source.category,
+                            relatedLearningUnitId =
+                                source.relatedLearningUnitId
+                        )
+
+                        val generated = questionProvider.getQuestion(
+                            scenario = source.scenario,
+                            fallback = fallback
+                        )
+
+                        if (generated.category == source.category) {
+                            generated
+                        } else {
+                            fallback
+                        }
+                    }
+                }
+
+                viewModel.resetQuiz()
+
+                questions.forEach {
+                    viewModel.addQuestion(it)
+                }
+
+                binding.introCard.visibility = View.GONE
+                binding.quizContainer.visibility = View.VISIBLE
+                binding.rgAnswers.visibility = View.VISIBLE
+
+                displayQuestion()
+            } finally {
+                _binding?.btnStartScenarioQuiz?.apply {
+                    isEnabled = true
+                    text = originalText
+                }
+            }
+        }
     }
+
 
     private fun displayQuestion() {
         val question =
