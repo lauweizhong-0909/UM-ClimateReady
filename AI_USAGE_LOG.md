@@ -211,6 +211,99 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 
 ---
 
+### Log Entry #008: Week 8 Core Dev Sprint 2 — Module 2 Micro-Learning Polish, Integration & Hardening
+* **Date:** 2026-11-28
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Harden Module 2 for Week 8: add configuration-change state preservation (`LearningViewModel` + `LessonDetailBottomSheet` saved answer state & Fragment Result sync), wire Assessment-to-Micro-Learning deep-linking (`EXTRA_RECOMMENDED_UNIT_ID`), extract strings and add dark mode (`values-night`) contrast support, add empty/error states, clean PDF artifacts from `m2_microlearning_units.json`, and expand `MicroLearningTest.kt` edge-case unit tests.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan I am the Micro-Learning (M2) Lead for UM-ClimateReady, working on our Week 8 deliverables.
+  [Audit docs/DEVELOPMENT_PLAN_AI_GUIDE.md, README.md, AI_USAGE_LOG.md, feature/learning/, layouts, m2_microlearning_units.json, HomeFragment, AssessmentResultFragment, colors/strings/night themes; create Week 8 plan covering Week 8 requirements, cross-module integration, UI/UX hardening, expanded JUnit edge-case tests, and AI_USAGE_LOG.md update.]
+  Approved. Implement the Week 8 plan, then run ./gradlew testDebugUnitTest and ./gradlew lintDebug to verify there are no test failures or resource/string warnings
+  ```
+* **AI Output Received:**
+  - `core/util/LearningDataHelper.kt`: Pure Kotlin helpers for resilient JSON parsing (corrupt/empty/non-array/partial records), category normalization/filtering, idempotent completion toggles ignoring unknown IDs, post-test unlock evaluation, and unit lookup.
+  - `feature/learning/LearningViewModel.kt`: `SavedStateHandle`-backed ViewModel preserving `selectedCategory` and single-shot deep-link consumption across screen rotation.
+  - Updated `core/database/AssetDataManager.kt` & `data/repository/LearningRepository.kt`: Delegated M2 JSON parsing and completion tracking to `LearningDataHelper`.
+  - Updated `feature/learning/LearningFragment.kt`, `LessonAdapter.kt` (`DiffUtil`), and `LessonDetailBottomSheet.kt`: Added Fragment Result sync, rotation-safe CCNA Knowledge Check answer preservation, double-tap guard, empty/error state handling, and deep-link opening/scrolling.
+  - Updated `MainActivity.kt` and `feature/shell/HomeFragment.kt`: Wired `EXTRA_RECOMMENDED_UNIT_ID` deep-linking into `LearningFragment`, dynamic light/dark system bar icons, and dynamic Home learning progress/CTA strings.
+  - Updated `res/values/colors.xml`, `res/values-night/colors.xml`, `res/values/themes.xml`, `res/values-night/themes.xml`, `res/values/strings.xml`, `res/drawable/bg_unit_number.xml`, `fragment_learning.xml`, `item_lesson_card.xml`, `bottom_sheet_lesson_detail.xml`, and cleaned PDF footer/diagram artifacts in `m2_microlearning_units.json`.
+  - Expanded `test/.../MicroLearningTest.kt` to 18 JUnit tests covering corrupt/empty JSON, duplicate completion toggles, `SavedStateHandle` filter persistence, deep-link consumption, and PDF-artifact cleanliness.
+* **Human Verification, Testing & Modification:**
+  - Inspected light and dark color tokens to ensure WCAG contrast on cards, unit badges, knowledge-check buttons, and Home dashboard CTAs without altering teammates' module logic.
+  - Executed `./gradlew testDebugUnitTest`: verified all unit tests across all modules pass with 0 failures.
+  - Executed `./gradlew lintDebug`: verified zero errors and clean string/resource/dark-theme lint checks.
+
+---
+
+### Log Entry #009: Startup Blank Home Screen Bug Fix
+* **Date:** 2026-11-28
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Fix the initial app-launch blank Home screen bug where `HomeFragment` was not loaded until switching away from and back to the Home tab.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan Fix a startup UI bug where the Home screen content is completely blank on initial app launch, and only renders after tapping another bottom navigation tab (e.g., Learn) and tapping back to Home.
+  ```
+* **AI Output Received:**
+  - `MainActivity.kt`: Diagnosed that `BottomNavigationView` defaults to `R.id.navigation_home` on inflation, causing `selectedItemId = targetTab` to fire `OnItemReselectedListener` instead of `OnItemSelectedListener`; extracted `loadFragmentForTab()`, explicitly loaded the initial tab fragment when `savedInstanceState == null` (syncing `menu.findItem(targetTab)?.isChecked = true`), and added a container-empty fallback in `setOnItemReselectedListener` and `onNewIntent`.
+  - `HomeFragment.kt`: Called `updateDashboardUI()` in `onViewCreated()` (while retaining `onResume()` refresh) so dashboard views and buttons initialize immediately.
+* **Human Verification, Testing & Modification:**
+  - Verified [activity_main.xml](app/src/main/res/layout/activity_main.xml) uses `FragmentContainerView` without a conflicting `android:name` attribute.
+  - Executed `./gradlew assembleDebug` to confirm clean compilation after the fix.
+
+---
+
+### Log Entry #010: Dev Sprint 3 & Stabilization — Navigation Back-Stack, Rotation State & Small-Screen Polish
+* **Date:** 2026-11-29
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Shell Lead)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 3 (Mid-Sem Dev Sprint 3) stabilization tasks for Role 1: sync `develop` with `main` (PR #7 & #8), resolve bottom-navigation back-stack anomalies, preserve deep-link and quiz UI state across screen rotations, polish small-screen layout spacing, and add `ScenarioQuizViewModelTest`.
+* **Specific Prompts Inputted:**
+  ```text
+  帮我做week3 的task
+  Execute Role 1 Mid-Sem Break / Dev Sprint 3 tasks from the Project Execution Roadmap:
+  1. Lead code integration (sync develop with origin/main).
+  2. Resolve navigation back-stack anomalies (Back button returns to Home tab from other tabs) and screen rotation state retention (MainActivity pendingRecommendedUnitId & QuizFragment active quiz state).
+  3. Polish small-screen UI spacing in HomeFragment.
+  ```
+* **AI Output Received:**
+  - `MainActivity.kt`: Added `OnBackPressedCallback` so pressing system Back on non-Home tabs returns smoothly to `R.id.navigation_home` before exiting; added `onSaveInstanceState` / `savedInstanceState` restoration for `pendingRecommendedUnitId`.
+  - `ScenarioQuizViewModel.kt` & `QuizFragment.kt`: Added `isCompleted` flag and `restoreQuizState()` in `onViewCreated()` so active questions, selected radio options, explanations, and score summary survive screen rotation and theme changes.
+  - `fragment_home.xml`: Added `clipToPadding="false"` on `NestedScrollView` and `layout_marginEnd="8dp"` on the Assessment card title to prevent badge crowding on narrow screens.
+  - `ScenarioQuizViewModelTest.kt`: Added unit tests covering 3-question cap, deterministic scoring, re-answer prevention, `isCompleted` flag, and `resetQuiz()`.
+* **Human Verification, Testing & Modification:**
+  - Synced `develop` with `origin/main` (including Role 3 PR #7 and PR #8).
+  - Executed `./gradlew testDebugUnitTest` and `./gradlew assembleDebug`: all unit test suites passed and debug APK compiled cleanly.
+
+---
+
+### Log Entry #011: Week 9 System Testing, Release Hardening & NFR Verification — Module 2 Climate Micro-Learning
+* **Date:** 2026-12-05
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 9 release readiness, cross-module & configuration-change verification, layout/accessibility hardening, and expanded unit/instrumented test coverage for Module 2.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan I am the Micro-Learning (M2) Lead for UM-ClimateReady, working on our Week 9 deliverables.
+  [Audit DEVELOPMENT_PLAN_AI_GUIDE.md, README.md, AI_USAGE_LOG.md, M2 files, HomeFragment, MainActivity, and MicroLearningTest.kt; create Week 9 implementation plan covering remaining deliverables, regression/rotation/dark-mode verification, keepRules/rules.keep & code cleanup, expanded MicroLearningTest + instrumented tests, and README/AI_USAGE_LOG updates.]
+  ```
+  *(After plan approval, executed all 5 implementation and verification steps.)*
+* **AI Output Received:**
+  - `app/src/main/keepRules/rules.keep`: Added R8/ProGuard keep rules for `com.um.climateready.core.model.**` and Gson generic `TypeToken` signatures/annotations for release builds.
+  - `feature/learning/LessonDetailBottomSheet.kt`: Removed unused `onDismissCallback`, validated restored `selectedOptionId` against valid `KnowledgeCheck` options across rotation, and added edge-to-edge bottom system-bar inset padding.
+  - `res/layout/item_lesson_card.xml` & `res/layout/bottom_sheet_lesson_detail.xml`: Constrained category badge width against completion checkmark for narrow screens/large font scaling, adjusted unit badge sizing (`42dp`, `includeFontPadding="false"`), and added vertical padding/clipToPadding for multi-line options and bottom scroll clearance.
+  - `test/.../MicroLearningTest.kt`: Expanded from 18 to 25 JUnit unit tests covering `categoryOrder` uniqueness, Knowledge Check field/option invariants, `sanitizeDisplayText()` PDF-footer variants, partial `knowledgeCheck` JSON recovery, `applyCompletionState()` stale-ID reset, per-category counts, post-test re-lock boundaries, and case-insensitive deep-link deduplication.
+  - `androidTest/.../MicroLearningInstrumentedTest.kt`: Added instrumented tests verifying `LearningRepository` asset loading, `SharedPreferences` persistence, and `AssessmentRepository` Post-Test unlock synchronization.
+  - Updated `README.md` Module 2 summary line.
+* **Human Verification, Testing & Modification:**
+  - Verified cross-module contracts across `HomeFragment.kt`, `MainActivity.kt`, `AssessmentResultFragment.kt`, `ScoringEngine.kt`, `LearningRepository.kt`, and `AssetDataManager.kt` without modifying teammates' module logic.
+  - Executed `./gradlew.bat testDebugUnitTest --console=plain`: all 54 unit tests across 7 suites (`MicroLearningTest`: 25, `AiJsonValidatorTest`: 10, `ScoringEngineTest`: 8, `ResourceFilterTest`: 5, `AssetSeedDataTest`: 4, `ScenarioQuizViewModelTest`: 1, `ExampleUnitTest`: 1) passed with 0 failures and 0 skipped.
+  - Executed `./gradlew.bat lintDebug assembleDebug assembleRelease assembleDebugAndroidTest --console=plain`: `BUILD SUCCESSFUL` with R8 release minification (`minifyReleaseWithR8`), debug/release/androidTest APK packaging, and zero M2 lint errors.
+
+---
+
 *(Team members: please append your sprint log entries below following this standard template after each completed feature)*
 
 ### Log Entry Template (Copy for new entries):
