@@ -48,6 +48,31 @@
             android:textStyle="bold"
             tools:text="Understanding Heavy Rainfall" />
 
+        <!-- Unit Hero Visual -->
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_detail_hero_visual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:adjustViewBounds="true"
+            android:background="@color/learning_visual_bg"
+            android:maxHeight="200dp"
+            android:padding="1dp"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+            app:strokeColor="@color/learning_visual_border"
+            app:strokeWidth="1dp"
+            tools:src="@drawable/ic_learning_placeholder" />
+
+        <TextView
+            android:id="@+id/tv_detail_hero_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_tertiary"
+            android:textSize="11sp"
+            tools:text="Tropical convective storm over Kuala Lumpur" />
+
         <!-- Divider -->
         <View
             android:layout_width="match_parent"
@@ -74,6 +99,30 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
             tools:text="Summary text" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_summary_visual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:adjustViewBounds="true"
+            android:background="@color/learning_visual_bg"
+            android:maxHeight="200dp"
+            android:padding="1dp"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+            app:strokeColor="@color/learning_visual_border"
+            app:strokeWidth="1dp"
+            tools:src="@drawable/ic_learning_placeholder" />
+
+        <TextView
+            android:id="@+id/tv_summary_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_tertiary"
+            android:textSize="11sp"
+            tools:text="Summary illustration caption" />
 
         <!-- Real-World Example card -->
         <com.google.android.material.card.MaterialCardView
@@ -109,6 +158,30 @@
                     android:textColor="@color/learning_example_body"
                     android:textSize="13sp"
                     tools:text="Real world example" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/iv_example_visual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:adjustViewBounds="true"
+                    android:background="@color/learning_visual_bg"
+                    android:maxHeight="190dp"
+                    android:padding="1dp"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                    app:strokeColor="@color/learning_visual_border"
+                    app:strokeWidth="1dp"
+                    tools:src="@drawable/ic_learning_placeholder" />
+
+                <TextView
+                    android:id="@+id/tv_example_caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/learning_example_body"
+                    android:textSize="11sp"
+                    tools:text="Example caption" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -146,6 +219,30 @@
                     android:textColor="@color/learning_tip_body"
                     android:textSize="13sp"
                     tools:text="UM student tip" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/iv_tip_visual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:adjustViewBounds="true"
+                    android:background="@color/learning_visual_bg"
+                    android:maxHeight="190dp"
+                    android:padding="1dp"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                    app:strokeColor="@color/learning_tip_stroke"
+                    app:strokeWidth="1dp"
+                    tools:src="@drawable/ic_learning_placeholder" />
+
+                <TextView
+                    android:id="@+id/tv_tip_caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/learning_tip_body"
+                    android:textSize="11sp"
+                    tools:text="UM tip caption" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -185,6 +282,30 @@
                     android:textSize="14sp"
                     android:textStyle="bold"
                     tools:text="Question?" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/iv_kc_visual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:adjustViewBounds="true"
+                    android:background="@color/learning_visual_bg"
+                    android:maxHeight="140dp"
+                    android:padding="1dp"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                    app:strokeColor="@color/learning_visual_border"
+                    app:strokeWidth="1dp"
+                    tools:src="@drawable/ic_learning_placeholder" />
+
+                <TextView
+                    android:id="@+id/tv_kc_caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11sp"
+                    tools:text="Knowledge check visual cue" />
 
                 <!-- Option A -->
                 <com.google.android.material.button.MaterialButton
@@ -299,6 +420,30 @@
                     android:textColor="@color/white"
                     android:textSize="14sp"
                     tools:text="Takeaway" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/iv_takeaway_visual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:adjustViewBounds="true"
+                    android:background="@color/um_navy"
+                    android:maxHeight="120dp"
+                    android:padding="1dp"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                    app:strokeColor="@color/learning_takeaway_visual_border"
+                    app:strokeWidth="1dp"
+                    tools:src="@drawable/ic_learning_placeholder" />
+
+                <TextView
+                    android:id="@+id/tv_takeaway_caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/learning_takeaway_caption_text"
+                    android:textSize="11sp"
+                    tools:text="Key takeaway visual" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

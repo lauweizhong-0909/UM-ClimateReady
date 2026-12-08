@@ -42,4 +42,8 @@
     <color name="learning_answer_wrong_bg">#C62828</color>
     <color name="learning_complete_bg">#2E7D32</color>
     <color name="learning_incomplete_bg">#1B5E20</color>
+    <color name="learning_visual_bg">#232925</color>
+    <color name="learning_visual_border">#3E4A42</color>
+    <color name="learning_takeaway_visual_border">#4B7396</color>
+    <color name="learning_takeaway_caption_text">#D8E6F3</color>
 </resources>

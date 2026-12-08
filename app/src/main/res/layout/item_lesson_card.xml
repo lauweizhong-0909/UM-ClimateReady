@@ -16,21 +16,39 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:padding="14dp">
+
+        <!-- Unit visual thumbnail -->
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_unit_thumbnail"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:background="@color/learning_visual_bg"
+            android:contentDescription="@string/learning_cd_unit_thumbnail"
+            android:padding="1dp"
+            android:scaleType="centerCrop"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.Thumbnail"
+            app:strokeColor="@color/learning_visual_border"
+            app:strokeWidth="1dp"
+            tools:src="@drawable/ic_learning_placeholder" />
 
         <!-- Unit order number badge -->
         <TextView
             android:id="@+id/tv_unit_number"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="12dp"
             android:background="@drawable/bg_unit_number"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="11sp"
             android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toEndOf="@id/iv_unit_thumbnail"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="01" />
 
@@ -39,7 +57,7 @@
             android:id="@+id/tv_category_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
             android:background="@color/climate_green_container"
             android:ellipsize="end"
@@ -63,15 +81,15 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/text_primary"
             android:textSize="15sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@id/iv_completed_right"
-            app:layout_constraintStart_toEndOf="@id/tv_unit_number"
-            app:layout_constraintTop_toBottomOf="@id/tv_category_badge"
+            app:layout_constraintStart_toEndOf="@id/iv_unit_thumbnail"
+            app:layout_constraintTop_toBottomOf="@id/tv_unit_number"
             tools:text="Understanding Heavy Rainfall" />
 
         <!-- Summary snippet -->
@@ -86,7 +104,7 @@
             android:textColor="@color/text_secondary"
             android:textSize="12sp"
             app:layout_constraintEnd_toStartOf="@id/iv_completed_right"
-            app:layout_constraintStart_toEndOf="@id/tv_unit_number"
+            app:layout_constraintStart_toEndOf="@id/iv_unit_thumbnail"
             app:layout_constraintTop_toBottomOf="@id/tv_unit_title"
             tools:text="Klang Valley experiences intense equatorial convective downpours…" />
 

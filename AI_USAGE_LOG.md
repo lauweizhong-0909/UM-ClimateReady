@@ -304,6 +304,65 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 
 ---
 
+### Log Entry #012: Week 10 Final Polish & Offline Visual Illustrations — Module 2 Climate Micro-Learning
+* **Date:** 2026-12-08
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 10 final demo/submission polish for Module 2 by adding relevant offline visual illustrations/photos (with accessibility `altText`, captions, dark-mode contrast, and source attributions) to all 12 Micro-Learning units and all 5 lesson sections (`Summary`, `Real-World Example`, `UM Student Tip`, `Knowledge Check`, `Key Takeaway`), verified with expanded JUnit/instrumented tests, lint, debug, and R8 release builds.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan I am the Micro-Learning (M2) Lead for UM-ClimateReady, working on our Week 10 deliverables and adding relevant visual illustrations/photos to every part of our Micro-Learning units.
+  [Inspect DEVELOPMENT_PLAN_AI_GUIDE.md, README.md, AI_USAGE_LOG.md, m2_microlearning_units.json, LearningDataHelper, LearningRepository, LessonAdapter, LessonDetailBottomSheet, layouts, gradle/manifest; plan & implement visuals for every unit and lesson section, expand MicroLearningTest & MicroLearningInstrumentedTest, run testDebugUnitTest assembleDebug lintDebug, and update AI_USAGE_LOG.md.]
+  ```
+* **AI Output Received:**
+  - Bundled 72 optimized offline visual assets in `app/src/main/res/drawable-nodpi/` (34 resized Wikimedia Commons open-license photos/diagrams + 14 Malaysian/UM educational infographics + 12 Knowledge Check visual cue banners + 12 Key Takeaway banners) and fallback placeholder `res/drawable/ic_learning_placeholder.xml`.
+  - Updated `core/model/Models.kt` (`LessonVisual` data class and visual slots on `LearningUnit` & `KnowledgeCheck`), `core/util/LearningDataHelper.kt` (`sanitizeVisual`, `getVisualSlots`), and `assets/data/m2_microlearning_units.json` (added `unitVisual`, `summaryVisual`, `exampleVisual`, `tipVisual`, `knowledgeCheck.visual`, and `takeawayVisual` across all 12 units).
+  - Added `feature/learning/LearningVisualMapper.kt` mapping all 72 `imageResName` keys to `@DrawableRes` IDs at compile time (avoiding `Resources.getIdentifier()` lint warnings and supporting R8 resource shrinking).
+  - Updated `res/values/styles.xml`, `res/values/colors.xml`, `res/values-night/colors.xml`, `res/values/strings.xml`, `res/layout/item_lesson_card.xml`, `feature/learning/LessonAdapter.kt`, `res/layout/bottom_sheet_lesson_detail.xml`, and `feature/learning/LessonDetailBottomSheet.kt` (`bindVisualSlot` shared helper with `centerCrop`, rounded corners, dark-mode borders, captions, and `contentDescription`).
+  - Expanded `test/.../MicroLearningTest.kt` (28 unit tests) and `androidTest/.../MicroLearningInstrumentedTest.kt` (4 instrumented tests verifying drawable loading and layout binding across all 12 units).
+* **External Image Source Attributions (Wikimedia Commons — All Open-License):**
+  - `img_rain_01_unit`: *File:Kuala Lumpur, Malaysia, Tropical thunderstorm.jpg* by Vyacheslav Argenberg (CC BY 4.0)
+  - `img_rain_01_summary`: *File:Cumulonimbus cloud over Africa.jpg* by NASA (Public Domain)
+  - `img_rain_01_example`: *File:December 2021 Malaysian floods in Klang.jpg* by AiMediaMY (CC BY 3.0)
+  - `img_rain_01_tip`: *File:Kuala Lumpur, Malaysia, Tropical rain in KLCC.jpg* by Vyacheslav Argenberg (CC BY 4.0)
+  - `img_rain_02_unit`: *File:Flooding-Kuala-Lumpur-20070217-006.jpg* by Gary Houston (CC0)
+  - `img_rain_02_summary`: *File:Rain Down The Drain.jpg* by Ellin Beltz (CC BY-SA 3.0)
+  - `img_rain_02_example`: *File:Curb gutter storm drain.JPG* by Robert Lawton (CC BY-SA 2.5)
+  - `img_rain_02_tip`: *File:Universiti Malaya KL gate.jpg* by \*angys\* (CC BY-SA 4.0)
+  - `img_rain_03_unit`: *File:FEMA - 43200 - Sandbags deployed in North Dakota.jpg* by Michael Rieger (Public Domain)
+  - `img_rain_03_example`: *File:Sandbags in front of Jung Hotel, New Orleans, 27 October 2020 01.jpg* by Infrogmation of New Orleans (CC BY-SA 4.0)
+  - `img_rain_03_tip`: *File:Faculty of Arts and Social Sciences of University of Malaya.jpg* by Zhou Guanhuai (CC BY-SA 4.0)
+  - `img_rain_04_unit`: *File:Flood Water on Main road.jpg* by Sripathroy (CC0)
+  - `img_rain_04_example`: *File:When Flooded Turn Around, Don't Drown Sign USA.png* by StickyChannel92 (Public Domain)
+  - `img_rain_04_tip`: *File:Hadapan Akademi Pengajian Islam Universiti Malaya.jpg* by PeaceSeekers (CC BY 4.0)
+  - `img_heat_01_unit`: *File:University of Malaya City View.jpg* by Chaoyang Sunrise (CC BY-SA 4.0)
+  - `img_heat_01_tip`: *File:A woman shields herself from the sun with an umbrella during a heatwave in Hong Kong.jpg* by Hong Kong Free Press (CC BY 4.0)
+  - `img_heat_02_unit`: *File:Heat-symptoms-2022-final.png* by National Weather Service / CDC / NIOSH (Public Domain)
+  - `img_heat_02_summary`: *File:HeatIllnessRisk.svg* by Martinvl (CC BY-SA 4.0)
+  - `img_heat_02_tip`: *File:Universiti Malaya sign 2024.jpg* by PeaceSeekers (CC BY 4.0)
+  - `img_heat_03_unit`: *File:Plastic Water Bottle.jpg* by Kykywinks (CC BY-SA 4.0)
+  - `img_heat_03_tip`: *File:Kuala Lumpur Malaysia National-Library-of-Malaysia-01.jpg* by CEphoto, Uwe Aranas (CC BY-SA 3.0)
+  - `img_heat_04_unit`: *File:Urban heat island.svg* by TheNewPhobia (Public Domain)
+  - `img_heat_04_example`: *File:Path near Beaver Lake in Mount Royal Park.JPG* by Kevstan (CC BY-SA 3.0)
+  - `img_heat_04_tip`: *File:Overhead covered walkway.jpg* by Downtowngal (CC BY-SA 3.0)
+  - `img_haze_01_unit`: *File:Haze in Kuala Lumpur.jpg* by servus / Wikimedia Commons (CC BY-SA 2.0)
+  - `img_haze_01_summary`: *File:PM2.5 size.jpg* by U.S. EPA OAQPS (Public Domain)
+  - `img_haze_01_example`: *File:Fires and Smoke in Sumatra (14651).jpg* by Jesse Allen / NASA Earth Observatory (Public Domain)
+  - `img_haze_02_unit`: *File:HazeAmpangKualaLumpur.JPG* via Wikimedia Commons (CC BY-SA 3.0)
+  - `img_haze_02_example`: *File:Satellite image of 2013 Southeast Asian haze - 20130619.jpg* by Jeff Schmaltz / NASA Earth Observatory (Public Domain)
+  - `img_haze_03_unit`: *File:Alveoli.svg* by helix84 (CC BY 2.5)
+  - `img_haze_03_example`: *File:An Asthma patient taking medication using an inhaler.png* by myUpchar (CC BY-SA 4.0)
+  - `img_haze_04_unit`: *File:3M 9132 N95 Mask.jpg* by ASHillocks (CC BY-SA 4.0)
+  - `img_haze_04_summary`: *File:FFP and Surgical Face masks used during Coronavirus pandemic COVID-19.jpg* by NurseTogether (CC BY 4.0)
+  - `img_haze_04_example`: *File:HEPA Filter diagram en.svg* by LadyofHats (Public Domain)
+* **Human Verification, Testing & Modification:**
+  - Visually inspected downloaded Wikimedia photos and custom-rendered diagrams for clarity, Malaysian/UM relevance, degree-symbol typography, and zero text clipping.
+  - Verified no files in `feature/assessment`, `feature/explorer`, `feature/quiz`, or `feature/resources` were altered.
+  - Executed `./gradlew.bat testDebugUnitTest assembleDebug lintDebug --console=plain`: `BUILD SUCCESSFUL` with all 57 unit tests passing across 7 suites (`MicroLearningTest`: 28/28, `AiJsonValidatorTest`: 10/10, `ScoringEngineTest`: 8/8, `ResourceFilterTest`: 5/5, `AssetSeedDataTest`: 4/4, `ScenarioQuizViewModelTest`: 1/1, `ExampleUnitTest`: 1/1; 0 failures, 0 skipped) and 0 lint errors/warnings on Module 2 layouts, Kotlin sources, or drawables.
+  - Executed `./gradlew.bat assembleDebugAndroidTest assembleRelease --console=plain`: `BUILD SUCCESSFUL` including `minifyReleaseWithR8` and `convertShrunkResourcesToBinaryRelease`.
+
+---
+
 *(Team members: please append your sprint log entries below following this standard template after each completed feature)*
 
 ### Log Entry Template (Copy for new entries):

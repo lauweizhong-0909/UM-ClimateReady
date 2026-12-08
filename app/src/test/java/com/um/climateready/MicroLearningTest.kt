@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.um.climateready.core.model.LearningUnit
 import com.um.climateready.core.util.LearningDataHelper
 import com.um.climateready.feature.learning.LearningViewModel
+import com.um.climateready.feature.learning.LearningVisualMapper
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -468,5 +469,96 @@ class MicroLearningTest {
             viewModel.consumeDeepLinkUnitId("RAIN_01")
         )
         assertEquals("HEAT_04", viewModel.consumeDeepLinkUnitId("HEAT_04"))
+    }
+
+    // =========================================================================
+    // GROUP D — Module 2 Visual Assets & Accessibility Tests
+    // =========================================================================
+
+    @Test
+    fun allUnitsAndSectionsHaveCompleteVisualMetadata() {
+        val validNameRegex = Regex("^[a-z0-9_]+$")
+        units.forEach { unit ->
+            val slots = LearningDataHelper.getVisualSlots(unit)
+            assertEquals("Each unit must define 6 visual slots (${unit.id})", 6, slots.size)
+            slots.forEach { (slotName, visual) ->
+                assertNotNull("${unit.id}.$slotName must not be null", visual)
+                assertTrue(
+                    "${unit.id}.$slotName imageResName '${visual!!.imageResName}' must be lowercase snake_case",
+                    validNameRegex.matches(visual.imageResName)
+                )
+                assertFalse("${unit.id}.$slotName altText must not be blank", visual.altText.isBlank())
+                assertFalse("${unit.id}.$slotName caption must not be blank", visual.caption.isBlank())
+            }
+        }
+    }
+
+    @Test
+    fun allVisualAssetsExistOnDiskAndInMapper() {
+        val drawableDirs = listOf(File("src/main/res/drawable-nodpi"), File("src/main/res/drawable"))
+        val availableBaseNames = drawableDirs
+            .filter { it.exists() }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.length() > 0 }
+            .map { it.nameWithoutExtension }
+            .toSet()
+
+        units.forEach { unit ->
+            LearningDataHelper.getVisualSlots(unit).forEach { (slotName, visual) ->
+                val resName = visual!!.imageResName
+                assertTrue(
+                    "Missing drawable file on disk for ${unit.id}.$slotName ('$resName')",
+                    resName in availableBaseNames
+                )
+                assertTrue(
+                    "Missing LearningVisualMapper entry for ${unit.id}.$slotName ('$resName')",
+                    resName in LearningVisualMapper.registeredResourceNames
+                )
+                assertNotEquals(
+                    "Mapper must resolve ${unit.id}.$slotName ('$resName') to dedicated drawable",
+                    R.drawable.ic_learning_placeholder,
+                    LearningVisualMapper.resolveDrawableRes(resName)
+                )
+            }
+        }
+
+        // Unknown or blank names must safely fall back to placeholder
+        assertEquals(R.drawable.ic_learning_placeholder, LearningVisualMapper.resolveDrawableRes(null))
+        assertEquals(R.drawable.ic_learning_placeholder, LearningVisualMapper.resolveDrawableRes("   "))
+        assertEquals(R.drawable.ic_learning_placeholder, LearningVisualMapper.resolveDrawableRes("does_not_exist"))
+    }
+
+    @Test
+    fun parseLearningUnitsSanitizesVisualsAndDropsBlankResNames() {
+        val json = """
+            [
+              {
+                "id": "RAIN_01",
+                "globalOrder": 1,
+                "categoryOrder": 1,
+                "category": "HEAVY_RAIN",
+                "title": "Heavy Rain",
+                "unitVisual": {
+                  "imageResName": "  IMG_RAIN_01_UNIT  ",
+                  "altText": "  Storm   clouds\nUM ClimateReady • Module 2 Micro-Learning Curriculum\nPage 1 of 7 ",
+                  "caption": "  KL   Storm  "
+                },
+                "summaryVisual": {
+                  "imageResName": "   ",
+                  "altText": "Ignored",
+                  "caption": "Ignored"
+                }
+              }
+            ]
+        """.trimIndent()
+
+        val parsed = LearningDataHelper.parseLearningUnitsJson(json)
+        assertEquals(1, parsed.size)
+        val unit = parsed.first()
+        assertNotNull(unit.unitVisual)
+        assertEquals("img_rain_01_unit", unit.unitVisual?.imageResName)
+        assertEquals("Storm clouds", unit.unitVisual?.altText)
+        assertEquals("KL Storm", unit.unitVisual?.caption)
+        assertNull("Blank imageResName visual should normalize to null", unit.summaryVisual)
     }
 }
