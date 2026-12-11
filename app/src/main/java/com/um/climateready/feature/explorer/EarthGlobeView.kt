@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.cos
@@ -35,8 +36,9 @@ class EarthGlobeView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
 
     // Current view center in degrees (starts focused on UM / Malaysia)
-    private var centerLat: Float = 4f
-    private var centerLon: Float = 102f
+    private var centerLat: Float = 3.12f
+    private var centerLon: Float = 101.65f
+    private var zoomScale: Float = 1.0f
     private var selectedRegionId: String = "um"
 
     // Live simulation parameters affecting visual state of the Earth
@@ -49,10 +51,32 @@ class EarthGlobeView @JvmOverloads constructor(
     private var downTouchX = 0f
     private var downTouchY = 0f
     private var isDragging = false
+    private var isScaling = false
 
     private var focusAnimator: ValueAnimator? = null
     private var onRegionTapped: ((EarthRegionImpact) -> Unit)? = null
     private val visiblePins = mutableListOf<PinHitTarget>()
+
+    private val scaleDetector = ScaleGestureDetector(
+        context,
+        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                focusAnimator?.cancel()
+                isScaling = true
+                return true
+            }
+
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                zoomScale = (zoomScale * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+                invalidate()
+                return true
+            }
+
+            override fun onScaleEnd(detector: ScaleGestureDetector) {
+                isScaling = false
+            }
+        }
+    )
 
     private val autoSpinRunnable = object : Runnable {
         override fun run() {
@@ -247,19 +271,56 @@ class EarthGlobeView @JvmOverloads constructor(
 
     fun isAutoSpinEnabled(): Boolean = autoSpinEnabled
 
+    fun zoomBy(factor: Float) {
+        focusAnimator?.cancel()
+        val startZoom = zoomScale
+        val endZoom = (zoomScale * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        focusAnimator = ValueAnimator.ofFloat(startZoom, endZoom).apply {
+            duration = 220L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                zoomScale = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    fun resetZoom() {
+        focusAnimator?.cancel()
+        val startZoom = zoomScale
+        focusAnimator = ValueAnimator.ofFloat(startZoom, MIN_ZOOM).apply {
+            duration = 260L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                zoomScale = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
     fun focusRegion(region: EarthRegionImpact, animate: Boolean = true) {
         selectedRegionId = region.id
         focusAnimator?.cancel()
 
+        val targetZoom = when (region.id) {
+            "um" -> 2.4f
+            "malaysia" -> 1.75f
+            else -> 1.0f
+        }
+
         if (!animate) {
             centerLat = region.lat.coerceIn(-80f, 80f)
             centerLon = normalizeLon(region.lon)
+            zoomScale = targetZoom
             invalidate()
             return
         }
 
         val startLat = centerLat
         val startLon = centerLon
+        val startZoom = zoomScale
         val endLat = region.lat.coerceIn(-80f, 80f)
         val deltaLon = shortestLonDelta(startLon, region.lon)
 
@@ -270,6 +331,7 @@ class EarthGlobeView @JvmOverloads constructor(
                 val f = anim.animatedValue as Float
                 centerLat = startLat + (endLat - startLat) * f
                 centerLon = normalizeLon(startLon + deltaLon * f)
+                zoomScale = startZoom + (targetZoom - startZoom) * f
                 invalidate()
             }
             start()
@@ -290,6 +352,13 @@ class EarthGlobeView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
+        if (event.pointerCount > 1 || isScaling) {
+            parent?.requestDisallowInterceptTouchEvent(true)
+            isDragging = true
+            return true
+        }
+
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 focusAnimator?.cancel()
@@ -307,8 +376,9 @@ class EarthGlobeView @JvmOverloads constructor(
                 if (hypot((event.x - downTouchX).toDouble(), (event.y - downTouchY).toDouble()) > 6f * density) {
                     isDragging = true
                 }
-                centerLon = normalizeLon(centerLon - dx * 0.42f)
-                centerLat = (centerLat + dy * 0.42f).coerceIn(-82f, 82f)
+                val dragSpeed = 0.42f / zoomScale.coerceAtLeast(1f)
+                centerLon = normalizeLon(centerLon - dx * dragSpeed)
+                centerLat = (centerLat + dy * dragSpeed).coerceIn(-82f, 82f)
                 lastTouchX = event.x
                 lastTouchY = event.y
                 invalidate()
@@ -360,10 +430,18 @@ class EarthGlobeView @JvmOverloads constructor(
             canvas.drawCircle(sx * w, sy * h, 1.3f * density, starPaint)
         }
 
-        // Spheroid geometry (slightly oblate polar axis: 0.985)
+        // Clip everything inside the rounded space viewport so zoomed globe stays neatly framed
+        val viewportClip = Path().apply {
+            addRoundRect(bgRect, 14f * density, 14f * density, Path.Direction.CW)
+        }
+        canvas.save()
+        canvas.clipPath(viewportClip)
+
+        // Spheroid geometry (slightly oblate polar axis: 0.985) scaled by zoomScale
         val cx = w * 0.5f
         val cy = h * 0.49f
-        val rx = minOf(w * 0.42f, h * 0.39f)
+        val baseRx = minOf(w * 0.42f, h * 0.39f)
+        val rx = baseRx * zoomScale
         val ry = rx * 0.985f
 
         // 2. Atmospheric limb glow (shifts warmer with globalTempRiseC)
@@ -509,13 +587,20 @@ class EarthGlobeView @JvmOverloads constructor(
             }
         }
 
-        // 10. Top-left live temperature HUD pill
-        val hudText = String.format("Global +%.1f°C • Arctic Ice %d%%", globalTempRiseC, arcticIcePercent)
+        // 10. Top-left live temperature & zoom HUD
+        canvas.restore()
+
+        val hudText = String.format(
+            "Global +%.1f°C • Arctic Ice %d%% • %.1f×",
+            globalTempRiseC,
+            arcticIcePercent,
+            zoomScale
+        )
         canvas.drawText(hudText, 12f * density, 20f * density, hudPaint)
 
         // Bottom hint
         canvas.drawText(
-            "Drag to rotate 3D Earth Spheroid • Tap any pin to inspect impact",
+            "Drag to spin • Pinch or use +/- to zoom • Tap any pin",
             w * 0.5f,
             h - 9f * density,
             hintPaint
@@ -644,7 +729,7 @@ class EarthGlobeView @JvmOverloads constructor(
     }
 
     private fun shortPinName(region: EarthRegionImpact): String = when (region.id) {
-        "um" -> "UM"
+        "um" -> "UM Campus"
         "malaysia" -> "Malaysia"
         "north_america" -> "N. America"
         "south_america" -> "S. America"
@@ -654,6 +739,11 @@ class EarthGlobeView @JvmOverloads constructor(
         "southern" -> "Southern"
         "arctic" -> "Arctic"
         else -> region.name
+    }
+
+    companion object {
+        private const val MIN_ZOOM = 1.0f
+        private const val MAX_ZOOM = 3.2f
     }
 
     private fun normalizeLon(lon: Float): Float {
