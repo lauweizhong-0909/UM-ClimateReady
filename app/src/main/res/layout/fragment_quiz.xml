@@ -288,6 +288,15 @@
                 android:text="Next Question"
                 android:visibility="gone" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAskMoreQuestions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Ask 3 More Questions"
+                android:backgroundTint="@color/climate_green_primary"
+                android:visibility="gone" />
+
         </LinearLayout>
 
     </LinearLayout>
