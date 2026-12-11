@@ -37,6 +37,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
 
     private var selectedOptionId: String? = null
+    private var hasKnowledgeCheck: Boolean = false
 
     companion object {
         const val REQUEST_KEY_LESSON_UPDATED = "request_key_lesson_updated"
@@ -159,10 +160,12 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
 
     private fun bindKnowledgeCheck(kc: KnowledgeCheck?, unitTitle: String) {
         if (kc == null || kc.options.isEmpty()) {
+            hasKnowledgeCheck = false
             binding.cardKnowledgeCheck.visibility = View.GONE
             return
         }
 
+        hasKnowledgeCheck = true
         binding.cardKnowledgeCheck.visibility = View.VISIBLE
         with(binding) {
             tvKcQuestion.text = kc.question
@@ -231,6 +234,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
 
         binding.cardExplanation.visibility = View.VISIBLE
         binding.tvKcExplanation.text = kc.explanation
+        binding.btnMarkComplete.alpha = 1f
     }
 
     private fun bindCompleteButton(unit: LearningUnit, repository: LearningRepository) {
@@ -238,6 +242,15 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
 
         binding.btnMarkComplete.setOnClickListener {
             val newState = !unit.isCompleted
+            if (newState && hasKnowledgeCheck && selectedOptionId == null) {
+                Toast.makeText(
+                    requireContext(),
+                    "Please answer the Knowledge Check quiz before marking this lesson as complete.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
             repository.toggleCompletion(unit.id, newState)
             unit.isCompleted = newState
             updateCompleteButtonState(newState)
@@ -262,9 +275,11 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
             if (isCompleted) {
                 text = getString(R.string.learning_btn_completed_undo)
                 backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.learning_complete_bg)
+                alpha = 1f
             } else {
                 text = getString(R.string.learning_btn_mark_complete)
                 backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.learning_incomplete_bg)
+                alpha = if (hasKnowledgeCheck && selectedOptionId == null) 0.55f else 1f
             }
         }
     }

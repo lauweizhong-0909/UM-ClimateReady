@@ -8,8 +8,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.um.climateready.MainActivity
 import com.um.climateready.R
+import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.core.util.ResultColorMapper
 import com.um.climateready.core.util.ScoreBand
 import com.um.climateready.core.util.ScoringEngine
@@ -18,6 +20,9 @@ import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.LearningRepository
 import com.um.climateready.databinding.FragmentHomeBinding
 import com.um.climateready.feature.assessment.AssessmentActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeFragment : Fragment() {
 
@@ -61,7 +66,7 @@ class HomeFragment : Fragment() {
         }
 
         binding.cardEnvStatus.setOnClickListener {
-            (activity as? MainActivity)?.switchTab(R.id.navigation_explorer)
+            (activity as? MainActivity)?.switchTab(R.id.navigation_quiz)
         }
 
         binding.cardAssessment.setOnClickListener {
@@ -87,13 +92,15 @@ class HomeFragment : Fragment() {
         if (_binding == null) return
 
         // --- 0. Environmental Status Banner ---
-        val envStatus = environmentRepository.fetchEnvironmentalStatus()
-        binding.tvStatusBadge.text = when (envStatus.statusBadge) {
-            com.um.climateready.core.model.DataSourceStatus.LIVE -> "LIVE • ${envStatus.locationLabel}"
-            com.um.climateready.core.model.DataSourceStatus.CACHED -> "CACHED • ${envStatus.locationLabel}"
-            com.um.climateready.core.model.DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE • ${envStatus.locationLabel}"
+        bindEnvironmentalBanner(environmentRepository.fetchEnvironmentalStatus())
+        viewLifecycleOwner.lifecycleScope.launch {
+            val liveStatus = withContext(Dispatchers.IO) {
+                environmentRepository.fetchLiveFromNetwork()
+            }
+            if (_binding != null) {
+                bindEnvironmentalBanner(liveStatus)
+            }
         }
-        binding.tvStatusDesc.text = envStatus.readingValue
 
         // --- 1. Learning Progress Card ---
         val totalCount = learningRepository.getTotalUnitCount().let { if (it > 0) it else 12 }
@@ -182,6 +189,15 @@ class HomeFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun bindEnvironmentalBanner(envStatus: EnvironmentalStatus) {
+        binding.tvStatusBadge.text = when (envStatus.statusBadge) {
+            com.um.climateready.core.model.DataSourceStatus.LIVE -> "LIVE • ${envStatus.locationLabel}"
+            com.um.climateready.core.model.DataSourceStatus.CACHED -> "CACHED • ${envStatus.locationLabel}"
+            com.um.climateready.core.model.DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE • ${envStatus.locationLabel}"
+        }
+        binding.tvStatusDesc.text = envStatus.readingValue
     }
 
     private fun applyScoreBadgeColor(score: Int) {

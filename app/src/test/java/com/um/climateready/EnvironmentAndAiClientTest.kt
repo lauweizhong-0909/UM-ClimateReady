@@ -2,9 +2,11 @@ package com.um.climateready
 
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.feature.quiz.AiQuestionClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EnvironmentAndAiClientTest {
@@ -65,5 +67,38 @@ class EnvironmentAndAiClientTest {
 
         assertNull(emptyClient.generateQuestion("Heavy rain at PJ Gate during evening rush hour."))
         assertNull(whitespaceClient.generateQuestion("Extreme heat between KK12 and FSKTM."))
+    }
+
+    @Test
+    fun classifyDominantHazard_selectsCorrectCampusHazardFromLiveReadings() {
+        // Elevated PM2.5 -> HAZE_AIR_QUALITY takes top priority
+        assertEquals(
+            EnvironmentRepository.CATEGORY_HAZE,
+            EnvironmentRepository.classifyDominantHazard(34.0, 80, 5.0, 42.0)
+        )
+        // Active rain -> HEAVY_RAIN
+        assertEquals(
+            EnvironmentRepository.CATEGORY_HEAVY_RAIN,
+            EnvironmentRepository.classifyDominantHazard(29.0, 88, 4.5, 12.0)
+        )
+        // High temperature -> EXTREME_HEAT
+        assertEquals(
+            EnvironmentRepository.CATEGORY_EXTREME_HEAT,
+            EnvironmentRepository.classifyDominantHazard(35.2, 60, 0.0, 15.0)
+        )
+        // High humidity with no active rain -> HEAVY_RAIN storm risk
+        assertEquals(
+            EnvironmentRepository.CATEGORY_HEAVY_RAIN,
+            EnvironmentRepository.classifyDominantHazard(31.0, 82, 0.2, 14.0)
+        )
+    }
+
+    @Test
+    fun formatSummary_includesTemperatureHumidityRainAndPm25() {
+        val summary = EnvironmentRepository.formatSummary(32.5, 76, 1.2, 19.4)
+        assertTrue(summary.contains("32.5°C"))
+        assertTrue(summary.contains("Humidity 76%"))
+        assertTrue(summary.contains("Rain 1.2 mm"))
+        assertTrue(summary.contains("PM2.5 19 µg/m³"))
     }
 }

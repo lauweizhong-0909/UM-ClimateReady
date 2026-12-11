@@ -5,23 +5,29 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.RadioButton
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import com.um.climateready.core.database.AssetDataManager
-import com.um.climateready.databinding.FragmentQuizBinding
-import com.um.climateready.BuildConfig
 import androidx.lifecycle.lifecycleScope
+import com.um.climateready.BuildConfig
+import com.um.climateready.core.database.AssetDataManager
+import com.um.climateready.core.model.DataSourceStatus
+import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.data.repository.EnvironmentRepository
+import com.um.climateready.databinding.FragmentQuizBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
+
 class QuizFragment : Fragment() {
 
     private var _binding: FragmentQuizBinding? = null
     private val binding get() = _binding!!
 
     private val viewModel: ScenarioQuizViewModel by viewModels()
+    private lateinit var environmentRepository: EnvironmentRepository
+    private var currentEnvStatus: EnvironmentalStatus? = null
 
     private val aiClient = AiQuestionClient(
         BuildConfig.AI_API_KEY
@@ -38,6 +44,7 @@ class QuizFragment : Fragment() {
         _binding = FragmentQuizBinding.inflate(
             inflater, container, false
         )
+        environmentRepository = EnvironmentRepository(requireContext())
         return binding.root
     }
 
@@ -46,6 +53,13 @@ class QuizFragment : Fragment() {
         savedInstanceState: Bundle?
     ) {
         super.onViewCreated(view, savedInstanceState)
+
+        renderEnvironmentalStatus(environmentRepository.fetchEnvironmentalStatus())
+        refreshLiveWeather()
+
+        binding.btnRefreshLiveWeather.setOnClickListener {
+            refreshLiveWeather(showToast = true)
+        }
 
         binding.btnStartScenarioQuiz.setOnClickListener {
             startQuiz()
@@ -64,6 +78,59 @@ class QuizFragment : Fragment() {
         }
 
         restoreQuizState()
+    }
+
+    private fun refreshLiveWeather(showToast: Boolean = false) {
+        binding.btnRefreshLiveWeather.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val liveStatus = withContext(Dispatchers.IO) {
+                    environmentRepository.fetchLiveFromNetwork()
+                }
+                if (_binding != null) {
+                    renderEnvironmentalStatus(liveStatus)
+                    if (showToast) {
+                        val msg = if (liveStatus.statusBadge == DataSourceStatus.LIVE) {
+                            "Updated live Petaling Jaya weather."
+                        } else {
+                            "Offline: using cached campus weather."
+                        }
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } finally {
+                _binding?.btnRefreshLiveWeather?.isEnabled = true
+            }
+        }
+    }
+
+    private fun renderEnvironmentalStatus(status: EnvironmentalStatus) {
+        currentEnvStatus = status
+        val badgePrefix = when (status.statusBadge) {
+            DataSourceStatus.LIVE -> "LIVE"
+            DataSourceStatus.CACHED -> "CACHED"
+            DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE"
+        }
+        binding.tvQuizEnvBadge.text = "$badgePrefix • ${status.locationLabel}"
+        binding.tvQuizEnvSummary.text = status.readingValue
+
+        binding.tvQuizTemp.text = status.temperatureC?.let {
+            String.format(Locale.US, "Temp: %.1f°C", it)
+        } ?: "Temp: N/A"
+        binding.tvQuizHumidity.text = status.humidityPercent?.let {
+            "Humidity: $it%"
+        } ?: "Humidity: N/A"
+        binding.tvQuizRain.text = status.rainMm?.let {
+            String.format(Locale.US, "Rain: %.1f mm", it)
+        } ?: "Rain: N/A"
+        binding.tvQuizAirQuality.text = status.pm25?.let {
+            String.format(Locale.US, "PM2.5: %.0f µg/m³", it)
+        } ?: status.windKmh?.let {
+            String.format(Locale.US, "Wind: %.0f km/h", it)
+        } ?: "PM2.5: N/A"
+
+        val focusLabel = EnvironmentRepository.hazardDisplayName(status.dominantHazardCategory)
+        binding.tvQuizFocus.text = "Quiz Focus: $focusLabel (based on live situation)"
     }
 
     private fun restoreQuizState() {
@@ -97,18 +164,20 @@ class QuizFragment : Fragment() {
             AssetDataManager.getInstance(requireContext())
 
         val scenarios = dataManager.scenarioQuestions
+        val env = currentEnvStatus ?: environmentRepository.fetchEnvironmentalStatus()
+        val dominantHazard = env.dominantHazardCategory
 
-        val selectedQuestions = scenarios
-            .groupBy { it.category }
-            .values
-            .mapNotNull { it.randomOrNull() }
-            .shuffled()
-            .take(3)
+        val primaryPool = scenarios.filter { it.category == dominantHazard }.shuffled()
+        val otherPool = scenarios.filter { it.category != dominantHazard }.shuffled()
+
+        val selectedQuestions = (primaryPool.take(2) + otherPool.take(1)).ifEmpty {
+            scenarios.shuffled().take(3)
+        }.take(3)
 
         if (selectedQuestions.size < 3) {
             Toast.makeText(
                 requireContext(),
-                "Not enough scenario categories.",
+                "Not enough scenario questions available.",
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -116,11 +185,15 @@ class QuizFragment : Fragment() {
 
         binding.btnStartScenarioQuiz.isEnabled = false
         val originalText = binding.btnStartScenarioQuiz.text
-        binding.btnStartScenarioQuiz.text = "Loading questions..."
+        binding.btnStartScenarioQuiz.text = "Generating situation quiz..."
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val questions = withContext(Dispatchers.IO) {
+                    val latestEnv = environmentRepository.fetchLiveFromNetwork()
+                    val liveSummary = latestEnv.readingValue
+                    val liveHazard = latestEnv.dominantHazardCategory
+
                     selectedQuestions.map { source ->
                         val fallback = QuizUiQuestion(
                             question = source.scenario,
@@ -134,8 +207,14 @@ class QuizFragment : Fragment() {
                                 source.relatedLearningUnitId
                         )
 
+                        val situationPrompt =
+                            "Current UM / Petaling Jaya live weather situation: $liveSummary. " +
+                                "Active campus hazard focus: $liveHazard. " +
+                                "Required question category: ${source.category}. " +
+                                "Reference campus scenario: ${source.scenario}"
+
                         val generated = questionProvider.getQuestion(
-                            scenario = source.scenario,
+                            scenario = situationPrompt,
                             fallback = fallback
                         )
 
