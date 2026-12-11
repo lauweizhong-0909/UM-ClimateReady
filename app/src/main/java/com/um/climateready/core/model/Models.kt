@@ -5,11 +5,18 @@ data class Option(
     val text: String
 )
 
+data class LessonVisual(
+    val imageResName: String = "",
+    val altText: String = "",
+    val caption: String = ""
+)
+
 data class KnowledgeCheck(
     val question: String,
     val options: List<Option>,
     val correctOptionId: String,
-    val explanation: String
+    val explanation: String,
+    val visual: LessonVisual? = null
 )
 
 data class AssessmentQuestion(
@@ -35,7 +42,12 @@ data class LearningUnit(
     val umStudentTip: String,
     val knowledgeCheck: KnowledgeCheck?,
     val takeaway: String,
-    var isCompleted: Boolean = false
+    var isCompleted: Boolean = false,
+    val unitVisual: LessonVisual? = null,
+    val summaryVisual: LessonVisual? = null,
+    val exampleVisual: LessonVisual? = null,
+    val tipVisual: LessonVisual? = null,
+    val takeawayVisual: LessonVisual? = null
 )
 
 data class ScenarioQuestion(

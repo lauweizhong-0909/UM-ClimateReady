@@ -44,6 +44,13 @@ class LessonAdapter(
             tvCategoryBadge.text = categoryLabel(ctx, unit.category)
             tvUnitTitle.text = unit.title
 
+            val visual = unit.unitVisual
+            ivUnitThumbnail.setImageResource(
+                LearningVisualMapper.resolveDrawableRes(visual?.imageResName)
+            )
+            ivUnitThumbnail.contentDescription = visual?.altText?.takeIf { it.isNotBlank() }
+                ?: ctx.getString(R.string.learning_cd_unit_thumbnail, unit.title)
+
             val snippet = if (unit.summary.length > 100) {
                 unit.summary.take(100).trimEnd() + "…"
             } else {

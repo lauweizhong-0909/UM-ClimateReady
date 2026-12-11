@@ -39,6 +39,8 @@
     <string name="learning_category_heat">☀ Extreme Heat</string>
     <string name="learning_category_haze">🌫 Haze &amp; AQI</string>
     <string name="learning_cd_unit_completed">Unit completed</string>
+    <string name="learning_cd_unit_thumbnail">%1$s lesson thumbnail</string>
+    <string name="learning_cd_section_visual">%1$s visual illustration</string>
     <string name="learning_empty_title">No Learning Units Available</string>
     <string name="learning_empty_filter_desc">No units match the selected category filter.</string>
     <string name="learning_empty_data_desc">Micro-learning curriculum data could not be loaded right now.</string>
