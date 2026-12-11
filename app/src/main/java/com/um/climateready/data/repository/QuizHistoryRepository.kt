@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.um.climateready.core.util.SafeLog
 
 data class QuizQuestionReview(
     val question: String,
@@ -53,7 +54,8 @@ class QuizHistoryRepository(context: Context) {
             return try {
                 val type = object : TypeToken<List<QuizHistoryEntry>>() {}.type
                 gson.fromJson<List<QuizHistoryEntry>>(raw, type).orEmpty()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                SafeLog.w("QuizHistoryRepository", "Failed to parse quiz history JSON", e)
                 emptyList()
             }
         }

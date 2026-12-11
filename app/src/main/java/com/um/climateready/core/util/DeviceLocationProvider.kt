@@ -156,8 +156,8 @@ object DeviceLocationProvider {
                 latch.await(4, TimeUnit.SECONDS)
                 runCatching { lm.removeUpdates(listener) }
             }
-        } catch (_: Exception) {
-            // SecurityException or provider unavailable; fall back cleanly
+        } catch (e: Exception) {
+            SafeLog.w("DeviceLocationProvider", "Single location fix failed for $provider", e)
         }
         return result
     }
@@ -203,7 +203,8 @@ object DeviceLocationProvider {
                     formatAreaLabel(null, null, null, null, lat, lon)
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            SafeLog.w("DeviceLocationProvider", "Reverse geocoding failed; using coordinate label", e)
             formatAreaLabel(null, null, null, null, lat, lon)
         }
     }

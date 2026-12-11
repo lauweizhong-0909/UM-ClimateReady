@@ -54,7 +54,8 @@ object LearningDataHelper {
             val parsed: List<LearningUnit>? = gson.fromJson(root, unitListType)
             parsed.orEmpty()
                 .mapNotNull { unit -> sanitizeUnitOrNull(unit) }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            SafeLog.w("LearningDataHelper", "Failed to parse learning units JSON", e)
             emptyList()
         }
     }

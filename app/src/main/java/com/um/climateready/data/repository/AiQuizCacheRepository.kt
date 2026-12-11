@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.gson.Gson
 import com.um.climateready.core.database.AssetDataManager
 import com.um.climateready.core.util.AiApiPreferences
+import com.um.climateready.core.util.SafeLog
 import com.um.climateready.feature.quiz.AiQuestionClient
 import com.um.climateready.feature.quiz.QuizQuestionProvider
 import com.um.climateready.feature.quiz.QuizUiQuestion
@@ -48,6 +49,12 @@ object AiQuizCacheRepository {
     private val gson = Gson()
     private val isGenerating = AtomicBoolean(false)
 
+    @Volatile
+    private var memoryCachedBatch: CachedAiQuizBatch? = null
+
+    @Volatile
+    private var isMemoryCacheLoaded: Boolean = false
+
     fun isCurrentlyGenerating(): Boolean = isGenerating.get()
 
     fun remainingCooldownMillis(
@@ -75,10 +82,37 @@ object AiQuizCacheRepository {
         return "${minutes}m ${seconds.toString().padStart(2, '0')}s"
     }
 
+    fun preloadCache(context: Context) {
+        if (!isMemoryCacheLoaded) {
+            loadBatchFromDisk(context)
+        }
+    }
+
     fun getCachedBatch(context: Context): CachedAiQuizBatch? {
+        if (isMemoryCacheLoaded) {
+            return memoryCachedBatch
+        }
+        return loadBatchFromDisk(context)
+    }
+
+    @Synchronized
+    private fun loadBatchFromDisk(context: Context): CachedAiQuizBatch? {
+        if (isMemoryCacheLoaded) return memoryCachedBatch
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val raw = prefs.getString(KEY_CACHED_BATCH, null) ?: return null
-        return runCatching { gson.fromJson(raw, CachedAiQuizBatch::class.java) }.getOrNull()
+        val raw = prefs.getString(KEY_CACHED_BATCH, null)
+        val parsed = if (raw == null) {
+            null
+        } else {
+            try {
+                gson.fromJson(raw, CachedAiQuizBatch::class.java)
+            } catch (e: Exception) {
+                SafeLog.w("AiQuizCacheRepo", "Failed to parse cached AI batch JSON", e)
+                null
+            }
+        }
+        memoryCachedBatch = parsed
+        isMemoryCacheLoaded = true
+        return parsed
     }
 
     fun getRemainingCooldownMillis(context: Context, nowMillis: Long = System.currentTimeMillis()): Long {
@@ -252,6 +286,8 @@ object AiQuizCacheRepository {
     }
 
     private fun saveCachedBatch(context: Context, batch: CachedAiQuizBatch) {
+        memoryCachedBatch = batch
+        isMemoryCacheLoaded = true
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_CACHED_BATCH, gson.toJson(batch)).apply()
     }

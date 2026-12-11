@@ -33,8 +33,8 @@ object DisplayRefreshHelper {
                 params.preferredDisplayModeId = bestMode.modeId
                 activity.window.attributes = params
             }
-        } catch (_: Exception) {
-            // Safely fall back to system default refresh rate
+        } catch (e: Exception) {
+            SafeLog.w("DisplayRefreshHelper", "Unable to select preferred high refresh mode", e)
         }
     }
 }

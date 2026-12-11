@@ -14,25 +14,20 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.tabs.TabLayoutMediator
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentExplorerBinding
 import com.um.climateready.databinding.ItemExplorerImpactBinding
-import java.util.Locale
 
 class ExplorerFragment : Fragment() {
 
     private var _binding: FragmentExplorerBinding? = null
     private val binding get() = _binding!!
 
-    private var selectedScenario = "1.5"
-    private var currentStep = 1
-    private var selectedRegionId = "um"
-
-    private var currentFactors = ClimateFactors()
-    private var currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
+    private val viewModel: ExplorerViewModel by viewModels()
     private var currentRiskBadgeBgColor: Int = Color.parseColor("#FFF8E1")
     private var riskBadgeAnimator: ValueAnimator? = null
 
@@ -49,16 +44,17 @@ class ExplorerFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         if (savedInstanceState != null) {
-            selectedScenario = savedInstanceState.getString(KEY_SCENARIO, "1.5") ?: "1.5"
-            currentStep = savedInstanceState.getInt(KEY_STEP, 1).coerceIn(1, 6)
-            selectedRegionId = savedInstanceState.getString(KEY_REGION_ID, "um") ?: "um"
-            currentFactors = ClimateFactors(
-                co2Ppm = savedInstanceState.getInt(KEY_CO2, 420),
-                methanePpm = savedInstanceState.getDouble(KEY_CH4, 1.9),
-                deforestationPercent = savedInstanceState.getInt(KEY_DEFOREST, 50),
-                cleanEnergyPercent = savedInstanceState.getInt(KEY_CLEAN, 35)
+            viewModel.selectedScenario = savedInstanceState.getString(KEY_SCENARIO, viewModel.selectedScenario) ?: "1.5"
+            viewModel.currentStep = savedInstanceState.getInt(KEY_STEP, viewModel.currentStep).coerceIn(1, 6)
+            viewModel.selectedRegionId = savedInstanceState.getString(KEY_REGION_ID, viewModel.selectedRegionId) ?: "um"
+            viewModel.updateFactors(
+                ClimateFactors(
+                    co2Ppm = savedInstanceState.getInt(KEY_CO2, viewModel.currentFactors.co2Ppm),
+                    methanePpm = savedInstanceState.getDouble(KEY_CH4, viewModel.currentFactors.methanePpm),
+                    deforestationPercent = savedInstanceState.getInt(KEY_DEFOREST, viewModel.currentFactors.deforestationPercent),
+                    cleanEnergyPercent = savedInstanceState.getInt(KEY_CLEAN, viewModel.currentFactors.cleanEnergyPercent)
+                )
             )
-            currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
         }
 
         // 1. 3D Earth Spheroid interactions
@@ -66,10 +62,17 @@ class ExplorerFragment : Fragment() {
             selectRegion(region, animateGlobe = true)
         }
 
+        binding.earthGlobeView.setAutoSpin(viewModel.autoSpinEnabled)
+        binding.btnToggleAutoSpin.text = getString(
+            if (viewModel.autoSpinEnabled) R.string.explorer_autospin_on else R.string.explorer_autospin_off
+        )
         binding.btnToggleAutoSpin.setOnClickListener {
             val next = !binding.earthGlobeView.isAutoSpinEnabled()
+            viewModel.autoSpinEnabled = next
             binding.earthGlobeView.setAutoSpin(next)
-            binding.btnToggleAutoSpin.text = if (next) "Auto-Spin: On" else "Auto-Spin: Off"
+            binding.btnToggleAutoSpin.text = getString(
+                if (next) R.string.explorer_autospin_on else R.string.explorer_autospin_off
+            )
         }
 
         // 2. Climate Factor Sliders & Presets
@@ -83,8 +86,8 @@ class ExplorerFragment : Fragment() {
 
         syncSlidersToFactors()
         applyClimateSimulation()
-        selectRegion(EarthRegionsData.byId(selectedRegionId), animateGlobe = false)
-        showScenario(selectedScenario, animateBadge = false)
+        selectRegion(EarthRegionsData.byId(viewModel.selectedRegionId), animateGlobe = false)
+        showScenario(viewModel.selectedScenario, animateBadge = false)
     }
 
     private fun setupGreenhouseCarousel() {
@@ -94,16 +97,16 @@ class ExplorerFragment : Fragment() {
             tab.text = "●"
         }.attach()
 
-        binding.pagerGreenhouseSteps.setCurrentItem((currentStep - 1).coerceIn(0, 5), false)
+        binding.pagerGreenhouseSteps.setCurrentItem((viewModel.currentStep - 1).coerceIn(0, 5), false)
         binding.pagerGreenhouseSteps.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                currentStep = position + 1
+                viewModel.currentStep = position + 1
             }
         })
     }
 
     private fun setupWarmingScenarioSlider() {
-        val initialIndex = when (selectedScenario) {
+        val initialIndex = when (viewModel.selectedScenario) {
             "2.0" -> 1f
             "3.0" -> 2f
             else -> 0f
@@ -138,11 +141,13 @@ class ExplorerFragment : Fragment() {
         val listener = object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
-                currentFactors = ClimateFactors(
-                    co2Ppm = 280 + binding.seekCo2.progress,
-                    methanePpm = 0.7 + (binding.seekCh4.progress / 10.0),
-                    deforestationPercent = binding.seekDeforestation.progress,
-                    cleanEnergyPercent = binding.seekCleanEnergy.progress
+                viewModel.updateFactors(
+                    ClimateFactors(
+                        co2Ppm = 280 + binding.seekCo2.progress,
+                        methanePpm = 0.7 + (binding.seekCh4.progress / 10.0),
+                        deforestationPercent = binding.seekDeforestation.progress,
+                        cleanEnergyPercent = binding.seekCleanEnergy.progress
+                    )
                 )
                 applyClimateSimulation()
             }
@@ -156,56 +161,56 @@ class ExplorerFragment : Fragment() {
         binding.seekCleanEnergy.setOnSeekBarChangeListener(listener)
 
         binding.btnPresetNetZero.setOnClickListener {
-            currentFactors = ClimateFactors(co2Ppm = 350, methanePpm = 1.2, deforestationPercent = 10, cleanEnergyPercent = 90)
+            viewModel.updateFactors(ClimateFactors(co2Ppm = 350, methanePpm = 1.2, deforestationPercent = 10, cleanEnergyPercent = 90))
             syncSlidersToFactors()
             applyClimateSimulation()
         }
         binding.btnPresetCurrent.setOnClickListener {
-            currentFactors = ClimateFactors(co2Ppm = 420, methanePpm = 1.9, deforestationPercent = 50, cleanEnergyPercent = 35)
+            viewModel.resetToBaseline()
             syncSlidersToFactors()
             applyClimateSimulation()
         }
         binding.btnPresetHighFossil.setOnClickListener {
-            currentFactors = ClimateFactors(co2Ppm = 610, methanePpm = 3.2, deforestationPercent = 88, cleanEnergyPercent = 10)
+            viewModel.updateFactors(ClimateFactors(co2Ppm = 610, methanePpm = 3.2, deforestationPercent = 88, cleanEnergyPercent = 10))
             syncSlidersToFactors()
             applyClimateSimulation()
         }
     }
 
     private fun syncSlidersToFactors() {
-        binding.seekCo2.progress = (currentFactors.co2Ppm - 280).coerceIn(0, 370)
-        binding.seekCh4.progress = Math.round((currentFactors.methanePpm - 0.7) * 10.0).toInt().coerceIn(0, 28)
-        binding.seekDeforestation.progress = currentFactors.deforestationPercent.coerceIn(0, 100)
-        binding.seekCleanEnergy.progress = currentFactors.cleanEnergyPercent.coerceIn(0, 100)
+        val factors = viewModel.currentFactors
+        binding.seekCo2.progress = (factors.co2Ppm - 280).coerceIn(0, 370)
+        binding.seekCh4.progress = Math.round((factors.methanePpm - 0.7) * 10.0).toInt().coerceIn(0, 28)
+        binding.seekDeforestation.progress = factors.deforestationPercent.coerceIn(0, 100)
+        binding.seekCleanEnergy.progress = factors.cleanEnergyPercent.coerceIn(0, 100)
     }
 
     private fun applyClimateSimulation() {
-        currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
+        val factors = viewModel.currentFactors
+        val sim = viewModel.currentSimulation
         val ctx = requireContext()
 
-        binding.tvSliderCo2.text = "CO₂ Concentration: ${currentFactors.co2Ppm} ppm"
-        binding.tvSliderCh4.text = String.format(Locale.US, "CH₄ (Methane): %.1f ppm", currentFactors.methanePpm)
-        binding.tvSliderDeforestation.text = "Deforestation & Land Clearing: ${currentFactors.deforestationPercent}%"
-        binding.tvSliderCleanEnergy.text = "Clean Energy Adoption: ${currentFactors.cleanEnergyPercent}%"
+        binding.tvSliderCo2.text = getString(R.string.explorer_slider_co2_format, factors.co2Ppm)
+        binding.tvSliderCh4.text = getString(R.string.explorer_slider_ch4_format, factors.methanePpm)
+        binding.tvSliderDeforestation.text = getString(R.string.explorer_slider_deforest_format, factors.deforestationPercent)
+        binding.tvSliderCleanEnergy.text = getString(R.string.explorer_slider_clean_format, factors.cleanEnergyPercent)
 
-        binding.tvSimGlobalTemp.text = String.format(
-            Locale.US,
-            "Projected Global Warming: +%.1f°C",
-            currentSimulation.globalTempRiseC
+        binding.tvSimGlobalTemp.text = getString(
+            R.string.explorer_sim_temp_format,
+            sim.globalTempRiseC
         )
-        binding.tvSimConsequences.text = String.format(
-            Locale.US,
-            "Sea-Level Rise: +%.2fm • Arctic Sea Ice Remaining: %d%%",
-            currentSimulation.seaLevelRiseMeters,
-            currentSimulation.arcticIceRemainingPercent
+        binding.tvSimConsequences.text = getString(
+            R.string.explorer_sim_consequences_format,
+            sim.seaLevelRiseMeters,
+            sim.arcticIceRemainingPercent
         )
 
-        val (textRes, bgRes) = when (currentSimulation.riskLevel) {
+        val (textRes, bgRes) = when (sim.riskLevel) {
             3 -> R.color.score_red to R.color.score_red_container
             2 -> R.color.score_yellow to R.color.score_yellow_container
             else -> R.color.score_green to R.color.score_green_container
         }
-        binding.tvSimRiskBadge.text = currentSimulation.riskLabel
+        binding.tvSimRiskBadge.text = sim.riskLabel
         binding.tvSimRiskBadge.setTextColor(ContextCompat.getColor(ctx, textRes))
         ViewCompat.setBackgroundTintList(
             binding.tvSimRiskBadge,
@@ -213,37 +218,37 @@ class ExplorerFragment : Fragment() {
         )
 
         // Update 3D Earth Spheroid thermal halo & polar ice cap live
-        binding.earthGlobeView.setClimateSimulation(currentSimulation)
+        binding.earthGlobeView.setClimateSimulation(sim)
 
         // Refresh active region's projected warming & impacts live
-        renderSelectedRegionDetails(EarthRegionsData.byId(selectedRegionId))
+        renderSelectedRegionDetails(EarthRegionsData.byId(viewModel.selectedRegionId))
     }
 
     private fun selectRegion(
         region: EarthRegionImpact,
         animateGlobe: Boolean
     ) {
-        selectedRegionId = region.id
+        viewModel.selectedRegionId = region.id
         binding.earthGlobeView.focusRegion(region, animate = animateGlobe)
         renderSelectedRegionDetails(region)
     }
 
     private fun renderSelectedRegionDetails(region: EarthRegionImpact) {
+        val sim = viewModel.currentSimulation
         val localTemp = ClimateSimulatorEngine.regionalTempRise(
-            currentSimulation.globalTempRiseC,
+            sim.globalTempRiseC,
             region.amplificationFactor
         )
         val adjustedRisk = ClimateSimulatorEngine.adjustedRegionRisk(
             region.riskScore,
-            currentSimulation.globalTempRiseC
+            sim.globalTempRiseC
         )
-        val regime = ClimateSimulatorEngine.severityTag(currentSimulation.globalTempRiseC)
+        val regime = ClimateSimulatorEngine.severityTag(sim.globalTempRiseC)
 
         binding.tvSelectedRegionName.text = region.name
-        binding.tvSelectedRegionBadge.text = "${region.badge} • Risk $adjustedRisk%"
-        binding.tvSelectedRegionForecast.text = String.format(
-            Locale.US,
-            "Simulated Local Warming: +%.1f°C (%.1f× global) • %s",
+        binding.tvSelectedRegionBadge.text = getString(R.string.explorer_region_badge_format, region.badge, adjustedRisk)
+        binding.tvSelectedRegionForecast.text = getString(
+            R.string.explorer_region_forecast_format,
             localTemp,
             region.amplificationFactor,
             regime
@@ -251,8 +256,8 @@ class ExplorerFragment : Fragment() {
 
         val dynamicImpacts = ClimateSimulatorEngine.generateDynamicRegionImpacts(
             region = region,
-            factors = currentFactors,
-            sim = currentSimulation
+            factors = viewModel.currentFactors,
+            sim = sim
         )
 
         val container = binding.containerRegionImpacts
@@ -269,7 +274,7 @@ class ExplorerFragment : Fragment() {
             Triple("🛡️", "Adaptation & Action", dynamicImpacts.adaptationText)
         )
 
-        val (regimeCardBg, regimeStroke) = when (currentSimulation.riskLevel) {
+        val (regimeCardBg, regimeStroke) = when (sim.riskLevel) {
             3 -> R.color.score_red_container to R.color.score_red
             2 -> R.color.bg_light to R.color.divider_line
             else -> R.color.bg_light to R.color.climate_green_primary
@@ -327,7 +332,7 @@ class ExplorerFragment : Fragment() {
     }
 
     private fun showScenario(scenario: String, animateBadge: Boolean = true) {
-        selectedScenario = scenario
+        viewModel.selectedScenario = scenario
         val details = ExplorerScenarios.detailsFor(scenario)
         val ctx = requireContext()
 
@@ -402,13 +407,14 @@ class ExplorerFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SCENARIO, selectedScenario)
-        outState.putInt(KEY_STEP, currentStep)
-        outState.putString(KEY_REGION_ID, selectedRegionId)
-        outState.putInt(KEY_CO2, currentFactors.co2Ppm)
-        outState.putDouble(KEY_CH4, currentFactors.methanePpm)
-        outState.putInt(KEY_DEFOREST, currentFactors.deforestationPercent)
-        outState.putInt(KEY_CLEAN, currentFactors.cleanEnergyPercent)
+        val factors = viewModel.currentFactors
+        outState.putString(KEY_SCENARIO, viewModel.selectedScenario)
+        outState.putInt(KEY_STEP, viewModel.currentStep)
+        outState.putString(KEY_REGION_ID, viewModel.selectedRegionId)
+        outState.putInt(KEY_CO2, factors.co2Ppm)
+        outState.putDouble(KEY_CH4, factors.methanePpm)
+        outState.putInt(KEY_DEFOREST, factors.deforestationPercent)
+        outState.putInt(KEY_CLEAN, factors.cleanEnergyPercent)
     }
 
     override fun onDestroyView() {
