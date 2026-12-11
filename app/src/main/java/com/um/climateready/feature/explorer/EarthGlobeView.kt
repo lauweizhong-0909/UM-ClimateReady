@@ -52,6 +52,7 @@ class EarthGlobeView @JvmOverloads constructor(
     private var downTouchY = 0f
     private var isDragging = false
     private var isScaling = false
+    private var hadMultiTouchInGesture = false
     private var wasDoubleTap = false
 
     private var focusAnimator: ValueAnimator? = null
@@ -64,7 +65,24 @@ class EarthGlobeView @JvmOverloads constructor(
     private val gestureDetector = GestureDetector(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (hadMultiTouchInGesture) return false
+                val tapped = findNearestPin(e.x, e.y)
+                if (tapped != null) {
+                    val region = EarthRegionsData.byId(tapped)
+                    selectedRegionId = region.id
+                    onRegionTapped?.invoke(region)
+                    focusRegion(region, animate = true)
+                    performClick()
+                    return true
+                }
+                return false
+            }
+
             override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (hadMultiTouchInGesture) return false
                 wasDoubleTap = true
                 val target = if (zoomScale < 1.8f) 2.3f else MIN_ZOOM
                 animateZoomTo(target)
@@ -79,11 +97,13 @@ class EarthGlobeView @JvmOverloads constructor(
             override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
                 focusAnimator?.cancel()
                 isScaling = true
+                hadMultiTouchInGesture = true
                 return true
             }
 
             override fun onScale(detector: ScaleGestureDetector): Boolean {
-                zoomScale = (zoomScale * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+                val clampedFactor = detector.scaleFactor.coerceIn(0.85f, 1.18f)
+                zoomScale = (zoomScale * clampedFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
                 refreshGlobeShaders()
                 invalidate()
                 return true
@@ -93,7 +113,9 @@ class EarthGlobeView @JvmOverloads constructor(
                 isScaling = false
             }
         }
-    )
+    ).apply {
+        isQuickScaleEnabled = false
+    }
 
     private var lastFrameTimeNanos: Long = 0L
 
@@ -387,53 +409,63 @@ class EarthGlobeView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        scaleDetector.onTouchEvent(event)
-        gestureDetector.onTouchEvent(event)
-        if (event.pointerCount > 1 || isScaling) {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            wasDoubleTap = false
+            hadMultiTouchInGesture = false
+            isDragging = false
+            lastTouchX = event.x
+            lastTouchY = event.y
+            downTouchX = event.x
+            downTouchY = event.y
             parent?.requestDisallowInterceptTouchEvent(true)
+        } else if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN || event.pointerCount > 1) {
+            hadMultiTouchInGesture = true
             isDragging = true
-            return true
+            parent?.requestDisallowInterceptTouchEvent(true)
+        }
+
+        scaleDetector.onTouchEvent(event)
+        if (!hadMultiTouchInGesture) {
+            gestureDetector.onTouchEvent(event)
         }
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                focusAnimator?.cancel()
-                lastTouchX = event.x
-                lastTouchY = event.y
-                downTouchX = event.x
-                downTouchY = event.y
-                isDragging = false
-                wasDoubleTap = false
-                parent?.requestDisallowInterceptTouchEvent(true)
+                // Only cancel an in-flight focus animation if this tap didn't just trigger double-tap zoom
+                if (!wasDoubleTap) {
+                    focusAnimator?.cancel()
+                }
+                return true
+            }
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
+                // Prevent any sudden jump when one finger lifts before the other during pinch-to-zoom
+                hadMultiTouchInGesture = true
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (hadMultiTouchInGesture || isScaling || wasDoubleTap || event.pointerCount > 1) {
+                    return true
+                }
                 val dx = event.x - lastTouchX
                 val dy = event.y - lastTouchY
-                if (hypot((event.x - downTouchX).toDouble(), (event.y - downTouchY).toDouble()) > 6f * density) {
+                if (!isDragging && hypot((event.x - downTouchX).toDouble(), (event.y - downTouchY).toDouble()) > 8f * density) {
                     isDragging = true
                 }
-                val dragSpeed = 0.42f / zoomScale.coerceAtLeast(1f)
-                centerLon = normalizeLon(centerLon - dx * dragSpeed)
-                centerLat = (centerLat + dy * dragSpeed).coerceIn(-82f, 82f)
+                if (isDragging) {
+                    val dragSpeed = 0.42f / zoomScale.coerceAtLeast(1f)
+                    centerLon = normalizeLon(centerLon - dx * dragSpeed)
+                    centerLat = (centerLat + dy * dragSpeed).coerceIn(-82f, 82f)
+                    invalidate()
+                }
                 lastTouchX = event.x
                 lastTouchY = event.y
-                invalidate()
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 parent?.requestDisallowInterceptTouchEvent(false)
-                if (!isDragging && !wasDoubleTap && event.actionMasked == MotionEvent.ACTION_UP) {
-                    val tapped = findNearestPin(event.x, event.y)
-                    if (tapped != null) {
-                        val region = EarthRegionsData.byId(tapped)
-                        selectedRegionId = region.id
-                        onRegionTapped?.invoke(region)
-                        focusRegion(region, animate = true)
-                    }
-                    performClick()
-                }
                 isDragging = false
+                isScaling = false
+                hadMultiTouchInGesture = false
                 wasDoubleTap = false
                 if (autoSpinEnabled) {
                     Choreographer.getInstance().removeFrameCallback(autoSpinFrameCallback)
