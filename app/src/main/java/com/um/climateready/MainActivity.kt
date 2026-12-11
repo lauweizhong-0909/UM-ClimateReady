@@ -10,7 +10,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
+import com.um.climateready.data.repository.AssessmentRepository
 import com.um.climateready.databinding.ActivityMainBinding
+import com.um.climateready.feature.assessment.AssessmentActivity
 import com.um.climateready.feature.explorer.ExplorerFragment
 import com.um.climateready.feature.learning.LearningFragment
 import com.um.climateready.feature.quiz.QuizFragment
@@ -93,6 +95,16 @@ class MainActivity : AppCompatActivity() {
                 R.id.navigation_home
             }
             binding.bottomNavigation.menu.findItem(targetTab)?.isChecked = true
+
+            // First-time launch gate: require completing the Pre-Assessment before using the app
+            if (AssessmentRepository(this).getLatestPreAttempt() == null) {
+                startActivity(
+                    Intent(this, AssessmentActivity::class.java).apply {
+                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_PRE)
+                        putExtra(AssessmentActivity.EXTRA_MANDATORY_PRE, true)
+                    }
+                )
+            }
         } else {
             pendingRecommendedUnitId = savedInstanceState.getString(STATE_PENDING_UNIT_ID)
         }

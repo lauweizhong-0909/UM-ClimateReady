@@ -26,6 +26,10 @@
             android:name=".feature.assessment.AssessmentActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".feature.quiz.QuizHistoryActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
