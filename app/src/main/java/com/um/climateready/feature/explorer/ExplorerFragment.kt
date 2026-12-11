@@ -68,6 +68,16 @@ class ExplorerFragment : Fragment() {
             binding.btnToggleAutoSpin.text = if (next) "Auto-Spin: On" else "Auto-Spin: Off"
         }
 
+        binding.btnZoomIn.setOnClickListener {
+            binding.earthGlobeView.zoomBy(1.35f)
+        }
+        binding.btnZoomOut.setOnClickListener {
+            binding.earthGlobeView.zoomBy(0.74f)
+        }
+        binding.btnZoomReset.setOnClickListener {
+            binding.earthGlobeView.resetZoom()
+        }
+
         // 2. Climate Factor Sliders & Presets
         setupClimateFactorControls()
 
@@ -223,6 +233,7 @@ class ExplorerFragment : Fragment() {
         regions.forEach { region ->
             val chip = Chip(ctx).apply {
                 id = View.generateViewId()
+                tag = region.id
                 text = region.name
                 isCheckable = true
                 isChecked = region.id == selectId
@@ -252,6 +263,12 @@ class ExplorerFragment : Fragment() {
             syncGroupChip()
             populateRegionChips(region.id, animateGlobe = animateGlobe)
             return
+        }
+
+        // Sync checked state on the matching region chip
+        for (i in 0 until binding.chipGroupRegions.childCount) {
+            val child = binding.chipGroupRegions.getChildAt(i) as? Chip ?: continue
+            child.isChecked = (child.tag == region.id)
         }
 
         binding.earthGlobeView.focusRegion(region, animate = animateGlobe)
