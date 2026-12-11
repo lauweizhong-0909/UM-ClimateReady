@@ -112,7 +112,7 @@ class QuizFragment : Fragment() {
             DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE"
         }
         binding.tvQuizEnvBadge.text = "$badgePrefix • ${status.locationLabel}"
-        binding.tvQuizEnvSummary.text = status.readingValue
+        binding.tvQuizEnvSummary.text = "${status.weatherIcon} ${status.weatherCondition} • ${status.readingValue}"
 
         binding.tvQuizTemp.text = status.temperatureC?.let {
             String.format(Locale.US, "Temp: %.1f°C", it)
@@ -129,8 +129,14 @@ class QuizFragment : Fragment() {
             String.format(Locale.US, "Wind: %.0f km/h", it)
         } ?: "PM2.5: N/A"
 
+        val forecast = status.hourlyForecast.ifEmpty { EnvironmentRepository.buildDefaultForecast() }
+        binding.tvQuizForecastSummary.text = status.forecastSummary.ifBlank {
+            EnvironmentRepository.buildForecastSummary(forecast)
+        }
+        binding.weatherForecastChart.setForecast(forecast)
+
         val focusLabel = EnvironmentRepository.hazardDisplayName(status.dominantHazardCategory)
-        binding.tvQuizFocus.text = "Quiz Focus: $focusLabel (based on live situation)"
+        binding.tvQuizFocus.text = "Quiz Focus: $focusLabel (based on live & predicted weather)"
     }
 
     private fun restoreQuizState() {
@@ -208,7 +214,8 @@ class QuizFragment : Fragment() {
                         )
 
                         val situationPrompt =
-                            "Current UM / Petaling Jaya live weather situation: $liveSummary. " +
+                            "Current UM / Petaling Jaya live weather situation: ${latestEnv.weatherCondition}, $liveSummary. " +
+                                "Upcoming 12h prediction: ${latestEnv.forecastSummary}. " +
                                 "Active campus hazard focus: $liveHazard. " +
                                 "Required question category: ${source.category}. " +
                                 "Reference campus scenario: ${source.scenario}"

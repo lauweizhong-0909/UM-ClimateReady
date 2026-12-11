@@ -77,7 +77,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Loading live campus weather..."
+                    android:text="⛅ Loading live campus weather..."
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -133,10 +133,26 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvQuizForecastSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="12h Prediction: Loading temperature &amp; weather outlook..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.um.climateready.feature.quiz.WeatherForecastChartView
+                    android:id="@+id/weatherForecastChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="168dp"
+                    android:layout_marginTop="6dp" />
+
+                <TextView
                     android:id="@+id/tvQuizFocus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="6dp"
                     android:text="Quiz Focus: Heavy Rain &amp; Flooding"
                     android:textColor="@color/learning_accent_text"
                     android:textSize="13sp"
