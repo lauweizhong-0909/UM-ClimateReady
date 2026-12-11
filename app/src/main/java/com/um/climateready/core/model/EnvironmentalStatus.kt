@@ -13,5 +13,11 @@ data class EnvironmentalStatus(
     val statusBadge: DataSourceStatus,
     val locationLabel: String,     // e.g. "Petaling Jaya Station"
     val timestamp: Long,
-    val alertMessage: String? = null
+    val alertMessage: String? = null,
+    val temperatureC: Double? = null,
+    val humidityPercent: Int? = null,
+    val rainMm: Double? = null,
+    val windKmh: Double? = null,
+    val pm25: Double? = null,
+    val dominantHazardCategory: String = "HEAVY_RAIN"
 )
