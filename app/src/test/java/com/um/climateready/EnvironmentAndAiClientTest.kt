@@ -88,11 +88,12 @@ class EnvironmentAndAiClientTest {
             EnvironmentRepository.CATEGORY_EXTREME_HEAT,
             EnvironmentRepository.classifyDominantHazard(35.2, 60, 0.0, 15.0)
         )
-        // High humidity with no active rain -> HEAVY_RAIN storm risk
+        // Normal Malaysian weather (below rain/heat/haze thresholds) -> ALL themes with "-" focus display
         assertEquals(
-            EnvironmentRepository.CATEGORY_HEAVY_RAIN,
+            EnvironmentRepository.CATEGORY_ALL,
             EnvironmentRepository.classifyDominantHazard(31.0, 82, 0.2, 14.0)
         )
+        assertEquals("-", EnvironmentRepository.hazardDisplayName(EnvironmentRepository.CATEGORY_ALL))
     }
 
     @Test

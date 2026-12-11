@@ -199,7 +199,11 @@ class QuizFragment : Fragment() {
 
                     QuizSessionStore.sessionTitle = "AI Real-Time Weather Quiz"
                     QuizSessionStore.weatherSnapshot = aiResult.weatherSnapshot
-                    QuizSessionStore.hazardFocus = EnvironmentRepository.hazardDisplayName(prepared.focusCategory)
+                    QuizSessionStore.hazardFocus = if (prepared.focusCategory == EnvironmentRepository.CATEGORY_ALL) {
+                        "All Themes"
+                    } else {
+                        EnvironmentRepository.hazardDisplayName(prepared.focusCategory)
+                    }
                     QuizSessionStore.questions = mergedQuestions
 
                     startActivity(Intent(requireContext(), ScenarioQuizActivity::class.java))

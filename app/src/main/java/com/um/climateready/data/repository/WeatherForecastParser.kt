@@ -17,6 +17,7 @@ object WeatherForecastParser {
     const val CATEGORY_HEAVY_RAIN = "HEAVY_RAIN"
     const val CATEGORY_EXTREME_HEAT = "EXTREME_HEAT"
     const val CATEGORY_HAZE = "HAZE_AIR_QUALITY"
+    const val CATEGORY_ALL = "ALL"
 
     fun mapWmoWeatherCode(code: Int): Pair<String, String> = when (code) {
         0 -> "Clear Sky" to "☀️"
@@ -231,15 +232,14 @@ object WeatherForecastParser {
         if (pm25 != null && pm25 >= 35.0) return CATEGORY_HAZE
         if (rainMm != null && rainMm >= 2.0) return CATEGORY_HEAVY_RAIN
         if (temperatureC != null && temperatureC >= 33.0) return CATEGORY_EXTREME_HEAT
-        if (humidityPercent != null && humidityPercent >= 75) return CATEGORY_HEAVY_RAIN
-        return CATEGORY_EXTREME_HEAT
+        return CATEGORY_ALL
     }
 
     fun hazardDisplayName(category: String): String = when (category) {
         CATEGORY_HEAVY_RAIN -> "Heavy Rain & Flooding"
         CATEGORY_EXTREME_HEAT -> "Extreme Heat Stress"
         CATEGORY_HAZE -> "Haze & Air Quality"
-        else -> "Campus Climate Preparedness"
+        else -> "-"
     }
 
     fun formatSummary(
