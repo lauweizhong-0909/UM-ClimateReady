@@ -107,13 +107,17 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:gravity="center_horizontal"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
-                        <ImageView
+                        <com.google.android.material.imageview.ShapeableImageView
                             android:id="@+id/ivSessionQuestionVisual"
                             android:layout_width="match_parent"
-                            android:layout_height="145dp"
-                            android:scaleType="fitCenter"
+                            android:layout_height="185dp"
+                            android:scaleType="centerCrop"
+                            android:background="@color/learning_visual_bg"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                            app:strokeColor="@color/learning_visual_border"
+                            app:strokeWidth="1dp"
                             android:contentDescription="JPJ scenario illustration" />
 
                         <TextView
