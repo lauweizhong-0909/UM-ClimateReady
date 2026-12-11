@@ -91,7 +91,16 @@ class EarthGlobeView @JvmOverloads constructor(
         strokeWidth = 0.9f * density
     }
     private val iceFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(235, 236, 248, 255)
+        color = Color.argb(185, 220, 242, 255)
+        style = Paint.Style.FILL
+    }
+    private val iceEdgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(220, 255, 255, 255)
+        style = Paint.Style.STROKE
+        strokeWidth = 1.1f * density
+    }
+    private val labelPillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(185, 10, 22, 46)
         style = Paint.Style.FILL
     }
     private val thermalOverlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -407,13 +416,19 @@ class EarthGlobeView @JvmOverloads constructor(
             drawSphericalPolygon(canvas, coords, cx, cy, rx, ry, landFillPaint, landStrokePaint)
         }
 
-        // 6. Dynamic Arctic Sea-Ice Cap (shrinks visibly as warming rises!)
-        val iceLatEdge = (87f - (arcticIcePercent / 100f) * 15f).coerceIn(70f, 88f)
+        // 6. Dynamic Arctic Sea-Ice Pack (organic irregular contour that shrinks as warming rises)
+        val baseIceLat = (87.5f - (arcticIcePercent / 100f) * 11.5f).coerceIn(74f, 88f)
         if (arcticIcePercent > 8) {
-            val arcticRing = (0 until 24).map { i ->
-                iceLatEdge to (-180f + i * 15f)
+            val lobeOffsets = floatArrayOf(
+                1.2f, -1.5f, 0.8f, -2.2f, 1.6f, -0.9f, 2.0f, -1.8f,
+                0.5f, -2.4f, 1.4f, -1.1f, 1.9f, -1.6f, 0.7f, -2.0f,
+                1.3f, -0.8f, 2.1f, -1.4f, 0.9f, -1.9f, 1.5f, -1.0f
+            )
+            val arcticPack = (0 until 24).map { i ->
+                val lat = (baseIceLat + lobeOffsets[i]).coerceIn(71f, 88.5f)
+                lat to (-180f + i * 15f)
             }
-            drawSphericalPolygon(canvas, arcticRing, cx, cy, rx, ry, iceFillPaint, null)
+            drawSphericalPolygon(canvas, arcticPack, cx, cy, rx, ry, iceFillPaint, iceEdgePaint)
         }
 
         // 7. Dynamic global warming thermal veil over the spheroid
@@ -467,7 +482,23 @@ class EarthGlobeView @JvmOverloads constructor(
                 pinPaint.color = pinColor
                 canvas.drawCircle(pt.x, pt.y, 5.5f * density, pinPaint)
                 canvas.drawCircle(pt.x, pt.y, 5.5f * density, pinRingPaint)
-                canvas.drawText(shortPinName(region), pt.x, pt.y - 10f * density, selectedLabelPaint)
+
+                val text = shortPinName(region)
+                val textW = selectedLabelPaint.measureText(text)
+                val pillPadH = 7f * density
+                val pillH = 17f * density
+                val pillBottom = pt.y - 8f * density
+                val pillTop = pillBottom - pillH
+                canvas.drawRoundRect(
+                    pt.x - textW / 2f - pillPadH,
+                    pillTop,
+                    pt.x + textW / 2f + pillPadH,
+                    pillBottom,
+                    8f * density,
+                    8f * density,
+                    labelPillPaint
+                )
+                canvas.drawText(text, pt.x, pillBottom - 4.5f * density, selectedLabelPaint)
             } else {
                 pinPaint.color = pinColor
                 val r = if (isLocal) 4.2f * density else 3.2f * density
