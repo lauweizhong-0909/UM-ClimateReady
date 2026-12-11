@@ -82,7 +82,6 @@ class AssetSeedDataTest {
             assertNotNull(s.id)
             assertNotNull(s.scenario)
             assertNotNull("questionType must be set for ${s.id}", s.questionType)
-            assertTrue("imageAsset must be set for ${s.id}", s.imageAsset.isNotBlank())
             assertEquals(4, s.options.size)
             assertTrue(s.correctOptionId in listOf("A", "B", "C", "D"))
             assertNotNull(s.explanation)

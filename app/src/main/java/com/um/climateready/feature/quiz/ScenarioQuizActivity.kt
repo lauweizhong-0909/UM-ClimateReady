@@ -145,19 +145,6 @@ class ScenarioQuizActivity : AppCompatActivity() {
             ColorStateList.valueOf(typeBgColor)
         )
 
-        // Centered JPJ Visual Card
-        val resId = QuizVisualMapper.resolveDrawableRes(
-            imageAsset = question.imageAsset,
-            category = question.category,
-            questionType = question.questionType
-        )
-        binding.ivSessionQuestionVisual.setImageResource(resId)
-        binding.tvSessionSourceTag.text = if (question.isAiGenerated) {
-            "✨ Live AI Weather Scenario • Simplified illustration"
-        } else {
-            "JPJ Climate Bank Visual • Simplified illustration"
-        }
-
         binding.tvSessionQuestionBody.text = question.question
         binding.tvSessionTextA.text = question.options["A"].orEmpty()
         binding.tvSessionTextB.text = question.options["B"].orEmpty()
