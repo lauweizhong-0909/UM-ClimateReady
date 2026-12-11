@@ -345,7 +345,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Interactive 6-Step Greenhouse Walkthrough Card -->
+        <!-- Interactive 6-Step Greenhouse Horizontal Carousel Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -360,113 +360,48 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:text="6-Step Greenhouse Mechanism"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="6-Step Greenhouse Mechanism"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvStepBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_rounded"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="Step 1 / 6"
-                        android:textColor="@color/learning_accent_text"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <ProgressBar
-                    android:id="@+id/progressGreenhouseSteps"
-                    style="?android:attr/progressBarStyleHorizontal"
+                <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="6dp"
-                    android:layout_marginTop="8dp"
-                    android:max="6"
-                    android:progress="1"
-                    android:progressTint="@color/climate_green_primary" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Swipe left or right to step through atmospheric heat trapping"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
-                <!-- Interactive Visual Canvas Diagram -->
-                <com.um.climateready.feature.explorer.GreenhouseDiagramView
-                    android:id="@+id/greenhouseDiagram"
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/pagerGreenhouseSteps"
                     android:layout_width="match_parent"
-                    android:layout_height="196dp"
+                    android:layout_height="375dp"
                     android:layout_marginTop="12dp" />
 
-                <TextView
-                    android:id="@+id/tvStepTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="1. Solar Radiation Enters Atmosphere"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                <!-- Centered Dots Indicator -->
+                <com.google.android.material.tabs.TabLayout
+                    android:id="@+id/tabGreenhouseDots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="6dp"
+                    android:background="@android:color/transparent"
+                    app:tabGravity="center"
+                    app:tabIndicatorHeight="0dp"
+                    app:tabMinWidth="24dp"
+                    app:tabPaddingStart="4dp"
+                    app:tabPaddingEnd="4dp"
+                    app:tabSelectedTextColor="@color/climate_green_primary"
+                    app:tabTextColor="@color/divider_line" />
 
-                <TextView
-                    android:id="@+id/tvStepDescription"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    android:lineSpacingExtra="2dp" />
-
-                <TextView
-                    android:id="@+id/tvStepHighlight"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_pill_rounded"
-                    android:backgroundTint="@color/climate_green_container"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="6dp"
-                    android:textColor="@color/learning_accent_text"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPrevStep"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="6dp"
-                        android:text="Previous"
-                        app:cornerRadius="8dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnNextStep"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:text="Next Step"
-                        android:backgroundTint="@color/climate_green_primary"
-                        app:cornerRadius="8dp" />
-                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Visual Warming Scenario Comparison Matrix Card -->
+        <!-- Interactive Warming Scenario Temperature Slider Matrix Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -508,43 +443,62 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Scenario Selection Chips -->
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chip_group_scenarios"
-                    android:layout_width="wrap_content"
+                <!-- Interactive 3-Position MD3 Temperature Slider -->
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/sliderWarmingScenario"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    app:singleSelection="true"
-                    app:selectionRequired="true">
+                    android:valueFrom="0.0"
+                    android:valueTo="2.0"
+                    android:stepSize="1.0"
+                    android:value="0.0"
+                    app:labelBehavior="gone"
+                    app:trackColorActive="@color/climate_green_primary"
+                    app:thumbColor="@color/climate_green_primary" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_scenario_15"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="+1.5°C Limit" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_scenario_20"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
+                    <TextView
+                        android:id="@+id/tvLabelScenario15"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="+2.0°C Target" />
+                        android:layout_weight="1"
+                        android:gravity="start"
+                        android:text="+1.5°C Limit"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_scenario_30"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
+                    <TextView
+                        android:id="@+id/tvLabelScenario20"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="+3.0°C High Risk" />
-                </com.google.android.material.chip.ChipGroup>
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="+2.0°C Target"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvLabelScenario30"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="+3.0°C High Risk"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvScenarioHeadline"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:text="+1.5°C Above Pre-Industrial"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
@@ -563,11 +517,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:background="@drawable/bg_pill_rounded"
                     android:backgroundTint="@color/climate_green_container"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12.5sp" />
+                    android:textColor="@color/text_primary" />
 
                 <TextView
                     android:id="@+id/tvScenarioCitation"

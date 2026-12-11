@@ -1,6 +1,9 @@
 package com.um.climateready.feature.explorer
 
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -11,8 +14,10 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
+import com.google.android.material.tabs.TabLayoutMediator
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentExplorerBinding
 import com.um.climateready.databinding.ItemExplorerImpactBinding
@@ -30,6 +35,8 @@ class ExplorerFragment : Fragment() {
 
     private var currentFactors = ClimateFactors()
     private var currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
+    private var currentRiskBadgeBgColor: Int = Color.parseColor("#FFF8E1")
+    private var riskBadgeAnimator: ValueAnimator? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -85,39 +92,64 @@ class ExplorerFragment : Fragment() {
             populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
         }
 
-        // 4. Interactive 6-Step Greenhouse controls
-        binding.btnPrevStep.setOnClickListener {
-            if (currentStep > 1) {
-                currentStep--
-                renderGreenhouseStep()
-            }
-        }
-        binding.btnNextStep.setOnClickListener {
-            if (currentStep < ExplorerScenarios.greenhouseSteps.size) {
-                currentStep++
-            } else {
-                currentStep = 1
-            }
-            renderGreenhouseStep()
-        }
+        // 4. Interactive 6-Step Greenhouse Horizontal ViewPager2 Carousel
+        setupGreenhouseCarousel()
 
-        // 5. Warming Scenario chips
-        binding.chipScenario15.setOnClickListener { showScenario("1.5") }
-        binding.chipScenario20.setOnClickListener { showScenario("2.0") }
-        binding.chipScenario30.setOnClickListener { showScenario("3.0") }
-
-        when (selectedScenario) {
-            "2.0" -> binding.chipScenario20.isChecked = true
-            "3.0" -> binding.chipScenario30.isChecked = true
-            else -> binding.chipScenario15.isChecked = true
-        }
+        // 5. Interactive Warming Scenario Temperature Slider (+1.5°C, +2.0°C, +3.0°C)
+        setupWarmingScenarioSlider()
 
         syncSlidersToFactors()
         applyClimateSimulation()
         syncGroupChip()
         populateRegionChips(selectedRegionId, animateGlobe = false)
-        renderGreenhouseStep()
-        showScenario(selectedScenario)
+        showScenario(selectedScenario, animateBadge = false)
+    }
+
+    private fun setupGreenhouseCarousel() {
+        val adapter = GreenhouseStepAdapter(ExplorerScenarios.greenhouseSteps)
+        binding.pagerGreenhouseSteps.adapter = adapter
+        TabLayoutMediator(binding.tabGreenhouseDots, binding.pagerGreenhouseSteps) { tab, _ ->
+            tab.text = "●"
+        }.attach()
+
+        binding.pagerGreenhouseSteps.setCurrentItem((currentStep - 1).coerceIn(0, 5), false)
+        binding.pagerGreenhouseSteps.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                currentStep = position + 1
+            }
+        })
+    }
+
+    private fun setupWarmingScenarioSlider() {
+        val initialIndex = when (selectedScenario) {
+            "2.0" -> 1f
+            "3.0" -> 2f
+            else -> 0f
+        }
+        binding.sliderWarmingScenario.value = initialIndex
+
+        binding.sliderWarmingScenario.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            val key = when (value.toInt()) {
+                1 -> "2.0"
+                2 -> "3.0"
+                else -> "1.5"
+            }
+            showScenario(key, animateBadge = true)
+        }
+
+        binding.tvLabelScenario15.setOnClickListener {
+            binding.sliderWarmingScenario.value = 0f
+            showScenario("1.5", animateBadge = true)
+        }
+        binding.tvLabelScenario20.setOnClickListener {
+            binding.sliderWarmingScenario.value = 1f
+            showScenario("2.0", animateBadge = true)
+        }
+        binding.tvLabelScenario30.setOnClickListener {
+            binding.sliderWarmingScenario.value = 2f
+            showScenario("3.0", animateBadge = true)
+        }
     }
 
     private fun setupClimateFactorControls() {
@@ -363,41 +395,48 @@ class ExplorerFragment : Fragment() {
         }
     }
 
-    private fun renderGreenhouseStep() {
-        val steps = ExplorerScenarios.greenhouseSteps
-        val step = steps.getOrElse(currentStep - 1) { steps.first() }
-
-        binding.tvStepBadge.text = "Step ${step.stepNumber} / ${steps.size}"
-        binding.progressGreenhouseSteps.max = steps.size
-        binding.progressGreenhouseSteps.progress = step.stepNumber
-        binding.greenhouseDiagram.setStep(step.stepNumber)
-
-        binding.tvStepTitle.text = "${step.stepNumber}. ${step.title}"
-        binding.tvStepDescription.text = step.description
-        binding.tvStepHighlight.text = "Key Physics: ${step.physicsHighlight}"
-
-        binding.btnPrevStep.isEnabled = currentStep > 1
-        binding.btnPrevStep.alpha = if (currentStep > 1) 1f else 0.45f
-        binding.btnNextStep.text = if (currentStep >= steps.size) "Restart (Step 1)" else "Next Step"
-    }
-
-    private fun showScenario(scenario: String) {
+    private fun showScenario(scenario: String, animateBadge: Boolean = true) {
         selectedScenario = scenario
         val details = ExplorerScenarios.detailsFor(scenario)
         val ctx = requireContext()
 
-        val (badgeTextRes, badgeBgRes) = when (details.riskLevel) {
-            3 -> R.color.score_red to R.color.score_red_container
-            2 -> R.color.score_yellow to R.color.score_yellow_container
-            else -> R.color.score_green to R.color.score_green_container
+        // Animate Risk Level Badge colors: Yellow (+1.5°C), Orange (+2.0°C), Red (+3.0°C)
+        val (targetTextColor, targetBgColor) = when (details.riskLevel) {
+            3 -> Color.parseColor("#B71C1C") to Color.parseColor("#FFEBEE")
+            2 -> Color.parseColor("#E65100") to Color.parseColor("#FFF3E0")
+            else -> Color.parseColor("#F57F17") to Color.parseColor("#FFF8E1")
         }
 
         binding.tvScenarioRiskBadge.text = details.riskBadge
-        binding.tvScenarioRiskBadge.setTextColor(ContextCompat.getColor(ctx, badgeTextRes))
-        ViewCompat.setBackgroundTintList(
-            binding.tvScenarioRiskBadge,
-            ColorStateList.valueOf(ContextCompat.getColor(ctx, badgeBgRes))
-        )
+        binding.tvScenarioRiskBadge.setTextColor(targetTextColor)
+
+        riskBadgeAnimator?.cancel()
+        if (animateBadge) {
+            val startBg = currentRiskBadgeBgColor
+            riskBadgeAnimator = ValueAnimator.ofObject(ArgbEvaluator(), startBg, targetBgColor).apply {
+                duration = 280L
+                addUpdateListener { anim ->
+                    val color = anim.animatedValue as Int
+                    currentRiskBadgeBgColor = color
+                    _binding?.tvScenarioRiskBadge?.let { pill ->
+                        ViewCompat.setBackgroundTintList(pill, ColorStateList.valueOf(color))
+                    }
+                }
+                start()
+            }
+        } else {
+            currentRiskBadgeBgColor = targetBgColor
+            ViewCompat.setBackgroundTintList(
+                binding.tvScenarioRiskBadge,
+                ColorStateList.valueOf(targetBgColor)
+            )
+        }
+
+        val activeLabelColor = ContextCompat.getColor(ctx, R.color.text_primary)
+        val inactiveLabelColor = ContextCompat.getColor(ctx, R.color.text_secondary)
+        binding.tvLabelScenario15.setTextColor(if (scenario == "1.5") activeLabelColor else inactiveLabelColor)
+        binding.tvLabelScenario20.setTextColor(if (scenario == "2.0") activeLabelColor else inactiveLabelColor)
+        binding.tvLabelScenario30.setTextColor(if (scenario == "3.0") activeLabelColor else inactiveLabelColor)
 
         binding.tvScenarioHeadline.text = details.title
         binding.tvScenarioUmTakeaway.text = details.umTakeaway
@@ -442,6 +481,7 @@ class ExplorerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        riskBadgeAnimator?.cancel()
         super.onDestroyView()
         _binding = null
     }

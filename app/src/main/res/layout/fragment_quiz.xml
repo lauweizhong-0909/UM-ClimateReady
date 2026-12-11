@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -24,7 +24,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:text="Module 3 • Live Weather-Driven Challenges with Safe Fallback"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
@@ -161,6 +161,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Intro Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/introCard"
             android:layout_width="match_parent"
@@ -174,7 +175,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -188,27 +189,29 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Test your problem-solving skills in realistic UM climate incidents."
-                    android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:lineSpacingExtra="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:text="Test your decision-making in realistic UM climate incidents tailored to today's live weather."
+                    android:textColor="@color/text_secondary" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_start_scenario_quiz"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="16dp"
                     android:text="Start 3-Scenario Challenge"
                     android:backgroundTint="@color/climate_green_primary"
-                    app:cornerRadius="8dp" />
+                    app:cornerRadius="10dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Active Quiz Container -->
         <LinearLayout
             android:id="@+id/quizContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:orientation="vertical"
             android:visibility="gone">
 
@@ -218,74 +221,267 @@
                 android:layout_height="wrap_content"
                 android:text="Question 1 of 3"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tvQuestion"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Scenario question"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <RadioGroup
-                android:id="@+id/rgAnswers"
+            <!-- Scenario Badge Extraction ChipGroup (Location, Time, Hazard) -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupScenarioBadges"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="8dp"
+                app:chipSpacingHorizontal="6dp"
+                app:chipSpacingVertical="4dp">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBadgeLocation"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:text="📍 UM Campus"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBadgeTime"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:text="⏰ 3:30 PM – 6:00 PM"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBadgeHazard"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:text="⚠️ Heavy Rain"
+                    android:textSize="11sp" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Narrative Card (strokeWidth=1dp, clean MD3 padding) -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider_line"
+                app:cardBackgroundColor="@color/card_surface">
+
+                <TextView
+                    android:id="@+id/tvQuestion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="16dp"
+                    android:lineSpacingExtra="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:text="Scenario question"
+                    android:textColor="@color/text_primary"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- MD3 Interactive Choice Cards (A, B, C, D) -->
+            <LinearLayout
+                android:id="@+id/layoutChoiceCards"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
                 android:orientation="vertical">
 
-                <RadioButton
-                    android:id="@+id/rbA"
+                <!-- Choice Card A -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardChoiceA"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="A" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/divider_line"
+                    app:cardBackgroundColor="@color/card_surface">
 
-                <RadioButton
-                    android:id="@+id/rbB"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvChoiceBadgeA"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:backgroundTint="@color/climate_green_primary"
+                            android:text="A"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvChoiceTextA"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:lineSpacingExtra="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="@color/text_primary" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Choice Card B -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardChoiceB"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="B" />
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/divider_line"
+                    app:cardBackgroundColor="@color/card_surface">
 
-                <RadioButton
-                    android:id="@+id/rbC"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvChoiceBadgeB"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:backgroundTint="@color/climate_green_primary"
+                            android:text="B"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvChoiceTextB"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:lineSpacingExtra="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="@color/text_primary" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Choice Card C -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardChoiceC"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="C" />
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/divider_line"
+                    app:cardBackgroundColor="@color/card_surface">
 
-                <RadioButton
-                    android:id="@+id/rbD"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvChoiceBadgeC"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:backgroundTint="@color/climate_green_primary"
+                            android:text="C"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvChoiceTextC"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:lineSpacingExtra="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="@color/text_primary" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Choice Card D -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardChoiceD"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="D" />
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/divider_line"
+                    app:cardBackgroundColor="@color/card_surface">
 
-            </RadioGroup>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="14dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSubmitAnswer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Submit Answer"
-                android:backgroundTint="@color/climate_green_primary" />
+                        <TextView
+                            android:id="@+id/tvChoiceBadgeD"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:backgroundTint="@color/climate_green_primary"
+                            android:text="D"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvExplanation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/tvChoiceTextD"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:lineSpacingExtra="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="@color/text_primary" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
+            </LinearLayout>
+
+            <!-- Shown if user dismisses the explanation BottomSheet without clicking Next -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnNextQuestion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Next Question"
+                android:text="Next Question →"
+                android:backgroundTint="@color/climate_green_primary"
+                app:cornerRadius="10dp"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
@@ -295,6 +491,7 @@
                 android:layout_marginTop="16dp"
                 android:text="Ask 3 More Questions"
                 android:backgroundTint="@color/climate_green_primary"
+                app:cornerRadius="10dp"
                 android:visibility="gone" />
 
         </LinearLayout>
@@ -305,7 +502,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:text="View Quiz History"
             app:cornerRadius="10dp" />
 
