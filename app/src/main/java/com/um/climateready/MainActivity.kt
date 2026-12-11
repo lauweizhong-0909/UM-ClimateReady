@@ -10,6 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
+import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.data.repository.AssessmentRepository
 import com.um.climateready.databinding.ActivityMainBinding
 import com.um.climateready.feature.assessment.AssessmentActivity
@@ -25,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingRecommendedUnitId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemePreferences.applySavedTheme(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)

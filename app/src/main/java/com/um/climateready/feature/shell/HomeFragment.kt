@@ -9,12 +9,12 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.core.util.ResultColorMapper
-import com.um.climateready.core.util.ScoreBand
-import com.um.climateready.core.util.ScoringEngine
+import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.data.repository.AssessmentRepository
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.LearningRepository
@@ -73,7 +73,29 @@ class HomeFragment : Fragment() {
             openAssessmentHub()
         }
 
+        binding.btnHomeSettings.setOnClickListener {
+            showThemeSettingsDialog()
+        }
+
         updateDashboardUI()
+    }
+
+    private fun showThemeSettingsDialog() {
+        val ctx = requireContext()
+        val options = arrayOf(
+            "Follow System Default",
+            "Light Mode",
+            "Dark Mode"
+        )
+        val currentMode = ThemePreferences.getSavedMode(ctx)
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("Appearance Settings")
+            .setSingleChoiceItems(options, currentMode) { dialog, which ->
+                ThemePreferences.saveAndApply(ctx, which)
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun openAssessmentHub() {
