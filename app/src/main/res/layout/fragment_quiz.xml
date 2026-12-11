@@ -4,8 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="@color/bg_light">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +15,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="AI Scenario Quiz &amp; Practice"
+            android:text="@string/quiz_hub_title"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -25,7 +24,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Module 3 • JPJ Undang-Undang Style • No Timer"
+            android:text="@string/quiz_hub_subtitle"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
@@ -56,7 +55,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="LIVE • Petaling Jaya Station"
+                        android:text="@string/home_status_live"
                         android:textColor="@color/learning_accent_text"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -68,7 +67,7 @@
                         android:layout_height="36dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="8dp"
-                        android:text="Refresh"
+                        android:text="@string/quiz_btn_refresh"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -77,7 +76,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="⛅ Loading live campus weather..."
+                    android:text="@string/quiz_env_loading"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -93,7 +92,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Temp: --"
+                        android:text="@string/quiz_temp_placeholder"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
@@ -102,7 +101,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Humidity: --"
+                        android:text="@string/quiz_humidity_placeholder"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -118,7 +117,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Rain: --"
+                        android:text="@string/quiz_rain_placeholder"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
@@ -127,7 +126,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="PM2.5: --"
+                        android:text="@string/quiz_pm25_placeholder"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -137,7 +136,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="12h Prediction: Loading..."
+                    android:text="@string/quiz_forecast_loading"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -181,7 +180,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🌧️ AI Real-Time Weather Quiz"
+                    android:text="@string/quiz_ai_card_title"
                     android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -192,7 +191,7 @@
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="4dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:text="3 questions generated from live weather data + 5 classic JPJ-style scenarios (8 questions total, no timer, safe offline fallback)."
+                    android:text="@string/quiz_ai_card_desc"
                     android:textColor="@color/text_secondary" />
 
                 <TextView
@@ -200,7 +199,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="⏱️ Checking AI generation status..."
+                    android:text="@string/quiz_ai_cooldown_checking"
                     android:textColor="@color/climate_green_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -210,7 +209,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="Start AI Quiz (8 Questions)"
+                    android:text="@string/quiz_btn_start_ai"
                     android:backgroundTint="@color/climate_green_primary"
                     app:cornerRadius="10dp" />
             </LinearLayout>
@@ -237,7 +236,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🎯 Custom Extra Practice"
+                    android:text="@string/quiz_practice_card_title"
                     android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -248,7 +247,7 @@
                     android:layout_marginTop="4dp"
                     android:lineSpacingExtra="4dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:text="Practice unlimited questions from the 60-item offline JPJ question bank. Instant loading, zero network latency."
+                    android:text="@string/quiz_practice_card_desc"
                     android:textColor="@color/text_secondary" />
 
                 <!-- Quantity Selector -->
@@ -256,7 +255,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="Question Quantity"
+                    android:text="@string/quiz_practice_qty_label"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -311,7 +310,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Focus Themes (Select at least 1)"
+                    android:text="@string/quiz_practice_themes_label"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -321,7 +320,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="🌧️ Heavy Rain &amp; Flooding"
+                    android:text="@string/quiz_theme_rain"
                     android:textColor="@color/text_primary" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
@@ -329,7 +328,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="🌡️ Extreme Heat"
+                    android:text="@string/quiz_theme_heat"
                     android:textColor="@color/text_primary" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
@@ -337,7 +336,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="🌫️ Haze &amp; Air Quality"
+                    android:text="@string/quiz_theme_haze"
                     android:textColor="@color/text_primary" />
 
                 <!-- Inline Validation Error -->
@@ -357,7 +356,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Start Practice (5 Questions)"
+                    android:text="@string/quiz_btn_history_empty"
                     app:cornerRadius="10dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -369,7 +368,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="View Quiz History"
+            android:text="@string/quiz_btn_history_empty"
             app:cornerRadius="10dp" />
 
     </LinearLayout>

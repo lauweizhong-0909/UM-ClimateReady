@@ -5,6 +5,10 @@ import com.um.climateready.core.notification.WeatherAlertScheduler
 import com.um.climateready.core.notification.WeatherAlertSnapshot
 import com.um.climateready.core.util.DeviceLocationProvider
 import com.um.climateready.data.repository.EnvironmentRepository
+import com.um.climateready.data.repository.WeatherApiClient
+import com.um.climateready.data.repository.WeatherForecastParser
+import com.um.climateready.feature.explorer.ClimateFactors
+import com.um.climateready.feature.explorer.ExplorerViewModel
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -178,5 +182,27 @@ class WeatherAlertEvaluatorTest {
         assertEquals(3.5, snapshot.todayTotalRainMm, 0.01)
         assertTrue(snapshot.todayHasRainCode)
         assertFalse(EnvironmentRepository.buildWeatherUrl(3.1209, 101.6538).isBlank())
+    }
+
+    @Test
+    fun splitWeatherComponentsAndExplorerViewModel_preserveExpectedBehavior() {
+        val weatherUrl = WeatherApiClient.buildWeatherUrl(3.1209, 101.6538)
+        val aqUrl = WeatherApiClient.buildAirQualityUrl(3.1209, 101.6538)
+        assertTrue(weatherUrl.contains("latitude=3.1209"))
+        assertTrue(aqUrl.contains("pm2_5"))
+
+        assertEquals(
+            WeatherForecastParser.CATEGORY_HAZE,
+            WeatherForecastParser.classifyDominantHazard(32.0, 70, 0.0, 48.0)
+        )
+        assertEquals("Thunderstorm" to "⛈️", WeatherForecastParser.mapWmoWeatherCode(95))
+
+        val explorerVm = ExplorerViewModel()
+        val highEmissionSim = explorerVm.updateFactors(
+            ClimateFactors(co2Ppm = 600, methanePpm = 3.0, deforestationPercent = 85, cleanEnergyPercent = 10)
+        )
+        assertTrue(highEmissionSim.globalTempRiseC > 2.5)
+        val resetSim = explorerVm.resetToBaseline()
+        assertTrue(resetSim.globalTempRiseC < highEmissionSim.globalTempRiseC)
     }
 }

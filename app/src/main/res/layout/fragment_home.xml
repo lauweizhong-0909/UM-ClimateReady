@@ -5,8 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:clipToPadding="false"
-    android:background="@color/bg_light">
+    android:clipToPadding="false">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -63,7 +62,7 @@
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Appearance Settings"
+                        android:contentDescription="@string/home_cd_settings"
                         android:padding="8dp"
                         android:src="@drawable/ic_settings"
                         app:tint="@color/white" />
@@ -73,7 +72,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Dedicated to Universiti Malaya campus safety across heavy rain, extreme heat, and transboundary haze."
+                    android:text="@string/home_header_mission"
                     android:textColor="#E0E0E0"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -102,6 +101,7 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:src="@drawable/ic_nav_home"
+                    android:importantForAccessibility="no"
                     app:tint="@color/learning_accent_text"
                     android:layout_marginEnd="12dp" />
 
@@ -170,7 +170,7 @@
                         android:background="@drawable/bg_pill_rounded"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
-                        android:text="Not Assessed"
+                        android:text="@string/home_assessment_not_assessed"
                         android:textColor="@color/score_yellow"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -235,7 +235,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="0 of 12 units completed"
+                    android:text="@string/home_learning_progress_default"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -268,7 +268,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Explore Campus Features"
+            android:text="@string/home_explore_section_title"
             android:textColor="@color/text_primary"
             android:textSize="16sp"
             android:textStyle="bold"
@@ -297,6 +297,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:src="@drawable/ic_nav_quiz"
+                    android:importantForAccessibility="no"
                     app:tint="@color/climate_green_primary"
                     android:layout_marginEnd="14dp" />
 
@@ -309,7 +310,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="AI Scenario Quiz"
+                        android:text="@string/home_action_quiz_title"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -317,7 +318,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Test disaster decision skills with 3-question emergency scenarios"
+                        android:text="@string/home_action_quiz_desc"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
@@ -327,6 +328,7 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_arrow_back"
+                    android:importantForAccessibility="no"
                     android:rotation="180"
                     app:tint="@color/text_tertiary" />
             </LinearLayout>
@@ -355,6 +357,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:src="@drawable/ic_nav_explorer"
+                    android:importantForAccessibility="no"
                     app:tint="@color/climate_green_primary"
                     android:layout_marginEnd="14dp" />
 
@@ -367,7 +370,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Global Warming Explorer"
+                        android:text="@string/home_action_explorer_title"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -375,7 +378,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Simulate +1.5°C, +2.0°C and +3.0°C climate trajectories for Malaysia"
+                        android:text="@string/home_action_explorer_desc"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
@@ -385,6 +388,7 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_arrow_back"
+                    android:importantForAccessibility="no"
                     android:rotation="180"
                     app:tint="@color/text_tertiary" />
             </LinearLayout>
@@ -413,6 +417,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:src="@drawable/ic_nav_directory"
+                    android:importantForAccessibility="no"
                     app:tint="@color/climate_green_primary"
                     android:layout_marginEnd="14dp" />
 
@@ -425,7 +430,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Emergency Resources &amp; Hotlines"
+                        android:text="@string/home_action_resources_title"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -433,7 +438,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="12 verified contacts: UM Security, Clinic (PKU), and NADMA"
+                        android:text="@string/home_action_resources_desc"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
@@ -443,6 +448,7 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_arrow_back"
+                    android:importantForAccessibility="no"
                     android:rotation="180"
                     app:tint="@color/text_tertiary" />
             </LinearLayout>

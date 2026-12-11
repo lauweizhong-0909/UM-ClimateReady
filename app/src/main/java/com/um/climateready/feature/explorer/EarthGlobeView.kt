@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -31,9 +32,6 @@ class EarthGlobeView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
-
-    private data class ProjectedPoint(val x: Float, val y: Float, val z: Float)
-    private data class PinHitTarget(val regionId: String, val x: Float, val y: Float)
 
     private val density = resources.displayMetrics.density
 
@@ -58,7 +56,10 @@ class EarthGlobeView @JvmOverloads constructor(
 
     private var focusAnimator: ValueAnimator? = null
     private var onRegionTapped: ((EarthRegionImpact) -> Unit)? = null
-    private val visiblePins = mutableListOf<PinHitTarget>()
+    private val pinIds = Array(32) { "" }
+    private val pinXs = FloatArray(32)
+    private val pinYs = FloatArray(32)
+    private var visiblePinCount = 0
 
     private val gestureDetector = GestureDetector(
         context,
@@ -83,6 +84,7 @@ class EarthGlobeView @JvmOverloads constructor(
 
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 zoomScale = (zoomScale * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+                refreshGlobeShaders()
                 invalidate()
                 return true
             }
@@ -193,9 +195,23 @@ class EarthGlobeView @JvmOverloads constructor(
 
     private val bgRect = RectF()
     private val sphereRect = RectF()
+    private val viewportClipPath = Path()
     private val clipPath = Path()
     private val polyPath = Path()
     private val linePath = Path()
+    private val limbShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val parallels = floatArrayOf(-60f, -30f, 0f, 30f, 60f)
+    private val arcticLobeOffsets = floatArrayOf(
+        1.2f, -1.5f, 0.8f, -2.2f, 1.6f, -0.9f, 2.0f, -1.8f,
+        0.5f, -2.4f, 1.4f, -1.1f, 1.9f, -1.6f, 0.7f, -2.0f,
+        1.3f, -0.8f, 2.1f, -1.4f, 0.9f, -1.9f, 1.5f, -1.0f
+    )
+    private val arcticLatsBuffer = FloatArray(24)
+    private val arcticLonsBuffer = FloatArray(24) { i -> -180f + i * 15f }
+    private var projXsBuffer = FloatArray(256)
+    private var projYsBuffer = FloatArray(256)
+    private var projZsBuffer = FloatArray(256)
+    private val pointOut = FloatArray(3)
 
     // Deterministic decorative stars (normalized 0..1)
     private val stars = listOf(
@@ -285,6 +301,7 @@ class EarthGlobeView @JvmOverloads constructor(
     fun setClimateSimulation(result: ClimateSimulationResult) {
         globalTempRiseC = result.globalTempRiseC
         arcticIcePercent = result.arcticIceRemainingPercent
+        refreshGlobeShaders()
         invalidate()
     }
 
@@ -308,6 +325,7 @@ class EarthGlobeView @JvmOverloads constructor(
             interpolator = DecelerateInterpolator()
             addUpdateListener {
                 zoomScale = it.animatedValue as Float
+                refreshGlobeShaders()
                 invalidate()
             }
             start()
@@ -328,6 +346,7 @@ class EarthGlobeView @JvmOverloads constructor(
             centerLat = region.lat.coerceIn(-80f, 80f)
             centerLon = normalizeLon(region.lon)
             zoomScale = targetZoom
+            refreshGlobeShaders()
             invalidate()
             return
         }
@@ -346,6 +365,7 @@ class EarthGlobeView @JvmOverloads constructor(
                 centerLat = startLat + (endLat - startLat) * f
                 centerLon = normalizeLon(startLon + deltaLon * f)
                 zoomScale = startZoom + (targetZoom - startZoom) * f
+                refreshGlobeShaders()
                 invalidate()
             }
             start()
@@ -426,16 +446,19 @@ class EarthGlobeView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
-    override fun performClick(): Boolean = super.performClick()
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        bgRect.set(0f, 0f, w.toFloat(), h.toFloat())
+        viewportClipPath.reset()
+        viewportClipPath.addRoundRect(bgRect, 14f * density, 14f * density, Path.Direction.CW)
+        refreshGlobeShaders()
+    }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
+    private fun refreshGlobeShaders() {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // 1. Deep space backdrop
-        bgRect.set(0f, 0f, w, h)
         val topSpace = Color.rgb(7, 15, 34)
         val botSpace = when {
             globalTempRiseC >= 3.0 -> Color.rgb(58, 18, 26)
@@ -443,27 +466,13 @@ class EarthGlobeView @JvmOverloads constructor(
             else -> Color.rgb(12, 32, 62)
         }
         bgPaint.shader = LinearGradient(0f, 0f, 0f, h, topSpace, botSpace, Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(bgRect, 14f * density, 14f * density, bgPaint)
 
-        for ((sx, sy) in stars) {
-            canvas.drawCircle(sx * w, sy * h, 1.3f * density, starPaint)
-        }
-
-        // Clip everything inside the rounded space viewport so zoomed globe stays neatly framed
-        val viewportClip = Path().apply {
-            addRoundRect(bgRect, 14f * density, 14f * density, Path.Direction.CW)
-        }
-        canvas.save()
-        canvas.clipPath(viewportClip)
-
-        // Spheroid geometry (slightly oblate polar axis: 0.985) scaled by zoomScale
         val cx = w * 0.5f
         val cy = h * 0.49f
         val baseRx = minOf(w * 0.42f, h * 0.39f)
         val rx = baseRx * zoomScale
         val ry = rx * 0.985f
 
-        // 2. Atmospheric limb glow (shifts warmer with globalTempRiseC)
         val heatFactor = ((globalTempRiseC - 1.2) / 2.6).toFloat().coerceIn(0f, 1f)
         val haloColor = blendColor(Color.rgb(66, 165, 245), Color.rgb(255, 87, 34), heatFactor)
         haloPaint.shader = RadialGradient(
@@ -478,17 +487,7 @@ class EarthGlobeView @JvmOverloads constructor(
             floatArrayOf(0.76f, 0.90f, 1.0f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(cx, cy, rx * 1.18f, haloPaint)
 
-        // 3. Clip inside the 3D spheroid
-        sphereRect.set(cx - rx, cy - ry, cx + rx, cy + ry)
-        clipPath.reset()
-        clipPath.addOval(sphereRect, Path.Direction.CW)
-
-        canvas.save()
-        canvas.clipPath(clipPath)
-
-        // 3D sunlit ocean radial gradient
         oceanPaint.shader = RadialGradient(
             cx - rx * 0.30f,
             cy - ry * 0.30f,
@@ -501,6 +500,57 @@ class EarthGlobeView @JvmOverloads constructor(
             floatArrayOf(0.0f, 0.58f, 1.0f),
             Shader.TileMode.CLAMP
         )
+
+        limbShadowPaint.shader = RadialGradient(
+            cx - rx * 0.22f,
+            cy - ry * 0.22f,
+            rx * 1.06f,
+            intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(115, 0, 8, 24)),
+            floatArrayOf(0f, 0.72f, 1f),
+            Shader.TileMode.CLAMP
+        )
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        // 1. Deep space backdrop
+        canvas.drawRoundRect(bgRect, 14f * density, 14f * density, bgPaint)
+
+        for ((sx, sy) in stars) {
+            canvas.drawCircle(sx * w, sy * h, 1.3f * density, starPaint)
+        }
+
+        // Clip everything inside the rounded space viewport so zoomed globe stays neatly framed
+        canvas.save()
+        canvas.clipPath(viewportClipPath)
+
+        // Spheroid geometry (slightly oblate polar axis: 0.985) scaled by zoomScale
+        val cx = w * 0.5f
+        val cy = h * 0.49f
+        val baseRx = minOf(w * 0.42f, h * 0.39f)
+        val rx = baseRx * zoomScale
+        val ry = rx * 0.985f
+
+        // 2. Atmospheric limb glow
+        val heatFactor = ((globalTempRiseC - 1.2) / 2.6).toFloat().coerceIn(0f, 1f)
+        val haloColor = blendColor(Color.rgb(66, 165, 245), Color.rgb(255, 87, 34), heatFactor)
+        canvas.drawCircle(cx, cy, rx * 1.18f, haloPaint)
+
+        // 3. Clip inside the 3D spheroid
+        sphereRect.set(cx - rx, cy - ry, cx + rx, cy + ry)
+        clipPath.reset()
+        clipPath.addOval(sphereRect, Path.Direction.CW)
+
+        canvas.save()
+        canvas.clipPath(clipPath)
+
+        // 3D sunlit ocean radial gradient
         canvas.drawOval(sphereRect, oceanPaint)
 
         // 4. High-precision 3D latitude/longitude graticule
@@ -513,19 +563,13 @@ class EarthGlobeView @JvmOverloads constructor(
             drawSphericalPolygon(canvas, coords, cx, cy, rx, ry, landFillPaint, landStrokePaint)
         }
 
-        // 6. Dynamic Arctic Sea-Ice Pack (organic irregular contour that shrinks as warming rises)
+        // 6. Dynamic Arctic Sea-Ice Pack (zero-allocation preallocated buffers)
         val baseIceLat = (87.5f - (arcticIcePercent / 100f) * 11.5f).coerceIn(74f, 88f)
         if (arcticIcePercent > 8) {
-            val lobeOffsets = floatArrayOf(
-                1.2f, -1.5f, 0.8f, -2.2f, 1.6f, -0.9f, 2.0f, -1.8f,
-                0.5f, -2.4f, 1.4f, -1.1f, 1.9f, -1.6f, 0.7f, -2.0f,
-                1.3f, -0.8f, 2.1f, -1.4f, 0.9f, -1.9f, 1.5f, -1.0f
-            )
-            val arcticPack = (0 until 24).map { i ->
-                val lat = (baseIceLat + lobeOffsets[i]).coerceIn(71f, 88.5f)
-                lat to (-180f + i * 15f)
+            for (i in 0 until 24) {
+                arcticLatsBuffer[i] = (baseIceLat + arcticLobeOffsets[i]).coerceIn(71f, 88.5f)
             }
-            drawSphericalPolygon(canvas, arcticPack, cx, cy, rx, ry, iceFillPaint, iceEdgePaint)
+            drawSphericalArrays(canvas, arcticLatsBuffer, arcticLonsBuffer, 24, cx, cy, rx, ry, iceFillPaint, iceEdgePaint)
         }
 
         // 7. Dynamic global warming thermal veil over the spheroid
@@ -535,17 +579,7 @@ class EarthGlobeView @JvmOverloads constructor(
         }
 
         // 8. 3D limb shading overlay for spherical depth
-        val limbShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cx - rx * 0.22f,
-                cy - ry * 0.22f,
-                rx * 1.06f,
-                intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(115, 0, 8, 24)),
-                floatArrayOf(0f, 0.72f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawOval(sphereRect, limbShadow)
+        canvas.drawOval(sphereRect, limbShadowPaint)
 
         canvas.restore()
 
@@ -553,63 +587,27 @@ class EarthGlobeView @JvmOverloads constructor(
         sphereRimPaint.color = Color.argb(165, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor))
         canvas.drawOval(sphereRect, sphereRimPaint)
 
-        // 9. Interactive 3D Region Pins (UM, Malaysia, 7 continents, 5 oceans)
-        visiblePins.clear()
+        // 9. Interactive 3D Region Pins (two-pass draw without sorting allocation)
+        visiblePinCount = 0
         val regions = EarthRegionsData.allRegions
-        // Draw unselected pins first, selected pin last on top
-        val ordered = regions.sortedBy { if (it.id == selectedRegionId) 1 else 0 }
-        for (region in ordered) {
-            val pt = project(region.lat, region.lon, cx, cy, rx, ry)
-            if (pt.z <= 0.12f) continue
-
-            visiblePins.add(PinHitTarget(region.id, pt.x, pt.y))
-            val isSelected = region.id == selectedRegionId
-            val isLocal = region.group == RegionGroup.LOCAL
-
-            val pinColor = when {
-                isSelected -> Color.rgb(255, 213, 79)
-                isLocal -> Color.rgb(255, 193, 7)
-                region.group == RegionGroup.OCEANS -> Color.rgb(129, 212, 250)
-                else -> Color.rgb(165, 214, 167)
+        var selectedRegionRef: EarthRegionImpact? = null
+        for (i in regions.indices) {
+            val region = regions[i]
+            if (region.id == selectedRegionId) {
+                selectedRegionRef = region
+                continue
             }
-
-            if (isSelected) {
-                pinHaloPaint.color = Color.argb(115, 255, 213, 79)
-                canvas.drawCircle(pt.x, pt.y, 12f * density, pinHaloPaint)
-                pinPaint.color = pinColor
-                canvas.drawCircle(pt.x, pt.y, 5.5f * density, pinPaint)
-                canvas.drawCircle(pt.x, pt.y, 5.5f * density, pinRingPaint)
-
-                val text = shortPinName(region)
-                val textW = selectedLabelPaint.measureText(text)
-                val pillPadH = 7f * density
-                val pillH = 17f * density
-                val pillBottom = pt.y - 8f * density
-                val pillTop = pillBottom - pillH
-                canvas.drawRoundRect(
-                    pt.x - textW / 2f - pillPadH,
-                    pillTop,
-                    pt.x + textW / 2f + pillPadH,
-                    pillBottom,
-                    8f * density,
-                    8f * density,
-                    labelPillPaint
-                )
-                canvas.drawText(text, pt.x, pillBottom - 4.5f * density, selectedLabelPaint)
-            } else {
-                pinPaint.color = pinColor
-                val r = if (isLocal) 4.2f * density else 3.2f * density
-                canvas.drawCircle(pt.x, pt.y, r, pinPaint)
-                if (pt.z > 0.45f) {
-                    canvas.drawText(shortPinName(region), pt.x, pt.y - 6f * density, labelPaint)
-                }
-            }
+            drawRegionPin(canvas, region, isSelected = false, cx = cx, cy = cy, rx = rx, ry = ry)
+        }
+        if (selectedRegionRef != null) {
+            drawRegionPin(canvas, selectedRegionRef, isSelected = true, cx = cx, cy = cy, rx = rx, ry = ry)
         }
 
         // 10. Top-left live temperature & zoom HUD
         canvas.restore()
 
         val hudText = String.format(
+            Locale.US,
             "Global +%.1f°C • Arctic Ice %d%% • %.1f×",
             globalTempRiseC,
             arcticIcePercent,
@@ -626,20 +624,83 @@ class EarthGlobeView @JvmOverloads constructor(
         )
     }
 
+    private fun drawRegionPin(
+        canvas: Canvas,
+        region: EarthRegionImpact,
+        isSelected: Boolean,
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float
+    ) {
+        projectInto(region.lat, region.lon, cx, cy, rx, ry, pointOut)
+        val px = pointOut[0]
+        val py = pointOut[1]
+        val pz = pointOut[2]
+        if (pz <= 0.12f) return
+
+        if (visiblePinCount < pinIds.size) {
+            pinIds[visiblePinCount] = region.id
+            pinXs[visiblePinCount] = px
+            pinYs[visiblePinCount] = py
+            visiblePinCount++
+        }
+
+        val isLocal = region.group == RegionGroup.LOCAL
+        val pinColor = when {
+            isSelected -> Color.rgb(255, 213, 79)
+            isLocal -> Color.rgb(255, 193, 7)
+            region.group == RegionGroup.OCEANS -> Color.rgb(129, 212, 250)
+            else -> Color.rgb(165, 214, 167)
+        }
+
+        if (isSelected) {
+            pinHaloPaint.color = Color.argb(115, 255, 213, 79)
+            canvas.drawCircle(px, py, 12f * density, pinHaloPaint)
+            pinPaint.color = pinColor
+            canvas.drawCircle(px, py, 5.5f * density, pinPaint)
+            canvas.drawCircle(px, py, 5.5f * density, pinRingPaint)
+
+            val text = shortPinName(region)
+            val textW = selectedLabelPaint.measureText(text)
+            val pillPadH = 7f * density
+            val pillH = 17f * density
+            val pillBottom = py - 8f * density
+            val pillTop = pillBottom - pillH
+            canvas.drawRoundRect(
+                px - textW / 2f - pillPadH,
+                pillTop,
+                px + textW / 2f + pillPadH,
+                pillBottom,
+                8f * density,
+                8f * density,
+                labelPillPaint
+            )
+            canvas.drawText(text, px, pillBottom - 4.5f * density, selectedLabelPaint)
+        } else {
+            pinPaint.color = pinColor
+            val r = if (isLocal) 4.2f * density else 3.2f * density
+            canvas.drawCircle(px, py, r, pinPaint)
+            if (pz > 0.45f) {
+                canvas.drawText(shortPinName(region), px, py - 6f * density, labelPaint)
+            }
+        }
+    }
+
     private fun drawGraticule(canvas: Canvas, cx: Float, cy: Float, rx: Float, ry: Float) {
-        // Parallels (-60, -30, 0, +30, +60)
-        for (lat in listOf(-60f, -30f, 0f, 30f, 60f)) {
+        for (i in parallels.indices) {
+            val lat = parallels[i]
             linePath.reset()
             var started = false
             var lon = -180f
             while (lon <= 180f) {
-                val p = project(lat, lon, cx, cy, rx, ry)
-                if (p.z > 0f) {
+                projectInto(lat, lon, cx, cy, rx, ry, pointOut)
+                if (pointOut[2] > 0f) {
                     if (!started) {
-                        linePath.moveTo(p.x, p.y)
+                        linePath.moveTo(pointOut[0], pointOut[1])
                         started = true
                     } else {
-                        linePath.lineTo(p.x, p.y)
+                        linePath.lineTo(pointOut[0], pointOut[1])
                     }
                 } else {
                     started = false
@@ -649,20 +710,19 @@ class EarthGlobeView @JvmOverloads constructor(
             canvas.drawPath(linePath, if (lat == 0f) equatorPaint else graticulePaint)
         }
 
-        // Meridians every 30°
         var lon = -180f
         while (lon < 180f) {
             linePath.reset()
             var started = false
             var lat = -84f
             while (lat <= 84f) {
-                val p = project(lat, lon, cx, cy, rx, ry)
-                if (p.z > 0f) {
+                projectInto(lat, lon, cx, cy, rx, ry, pointOut)
+                if (pointOut[2] > 0f) {
                     if (!started) {
-                        linePath.moveTo(p.x, p.y)
+                        linePath.moveTo(pointOut[0], pointOut[1])
                         started = true
                     } else {
-                        linePath.lineTo(p.x, p.y)
+                        linePath.lineTo(pointOut[0], pointOut[1])
                     }
                 } else {
                     started = false
@@ -671,6 +731,14 @@ class EarthGlobeView @JvmOverloads constructor(
             }
             canvas.drawPath(linePath, graticulePaint)
             lon += 30f
+        }
+    }
+
+    private fun ensureProjCapacity(size: Int) {
+        if (size > projXsBuffer.size) {
+            projXsBuffer = FloatArray(size)
+            projYsBuffer = FloatArray(size)
+            projZsBuffer = FloatArray(size)
         }
     }
 
@@ -684,21 +752,71 @@ class EarthGlobeView @JvmOverloads constructor(
         fillPaint: Paint,
         strokePaint: Paint?
     ) {
-        if (coords.size < 3) return
-        val projected = coords.map { (lat, lon) -> project(lat, lon, cx, cy, rx, ry) }
-        if (projected.none { it.z > 0f }) return
+        val count = coords.size
+        if (count < 3) return
+        ensureProjCapacity(count)
+        var anyFront = false
+        for (i in 0 until count) {
+            val pair = coords[i]
+            projectInto(pair.first, pair.second, cx, cy, rx, ry, pointOut)
+            projXsBuffer[i] = pointOut[0]
+            projYsBuffer[i] = pointOut[1]
+            projZsBuffer[i] = pointOut[2]
+            if (pointOut[2] > 0f) anyFront = true
+        }
+        if (!anyFront) return
+        renderProjectedPolygon(canvas, count, cx, cy, rx, ry, fillPaint, strokePaint)
+    }
 
+    private fun drawSphericalArrays(
+        canvas: Canvas,
+        lats: FloatArray,
+        lons: FloatArray,
+        count: Int,
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        fillPaint: Paint,
+        strokePaint: Paint?
+    ) {
+        if (count < 3) return
+        ensureProjCapacity(count)
+        var anyFront = false
+        for (i in 0 until count) {
+            projectInto(lats[i], lons[i], cx, cy, rx, ry, pointOut)
+            projXsBuffer[i] = pointOut[0]
+            projYsBuffer[i] = pointOut[1]
+            projZsBuffer[i] = pointOut[2]
+            if (pointOut[2] > 0f) anyFront = true
+        }
+        if (!anyFront) return
+        renderProjectedPolygon(canvas, count, cx, cy, rx, ry, fillPaint, strokePaint)
+    }
+
+    private fun renderProjectedPolygon(
+        canvas: Canvas,
+        count: Int,
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        fillPaint: Paint,
+        strokePaint: Paint?
+    ) {
         polyPath.reset()
-        projected.forEachIndexed { idx, p ->
-            // Push back-hemisphere points onto the visible limb so continents wrap cleanly
+        for (idx in 0 until count) {
+            val px = projXsBuffer[idx]
+            val py = projYsBuffer[idx]
+            val pz = projZsBuffer[idx]
             val clampedX: Float
             val clampedY: Float
-            if (p.z >= 0f) {
-                clampedX = p.x
-                clampedY = p.y
+            if (pz >= 0f) {
+                clampedX = px
+                clampedY = py
             } else {
-                val dx = p.x - cx
-                val dy = p.y - cy
+                val dx = px - cx
+                val dy = py - cy
                 val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(0.001f)
                 clampedX = cx + (dx / dist) * rx
                 clampedY = cy + (dy / dist) * ry
@@ -712,7 +830,15 @@ class EarthGlobeView @JvmOverloads constructor(
         }
     }
 
-    private fun project(latDeg: Float, lonDeg: Float, cx: Float, cy: Float, rx: Float, ry: Float): ProjectedPoint {
+    private fun projectInto(
+        latDeg: Float,
+        lonDeg: Float,
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        out: FloatArray
+    ) {
         val lat = Math.toRadians(latDeg.toDouble())
         val lon = Math.toRadians(lonDeg.toDouble())
         val cLat = Math.toRadians(centerLat.toDouble())
@@ -730,18 +856,20 @@ class EarthGlobeView @JvmOverloads constructor(
         val y = (cosCLat * sinLat - sinCLat * cosLat * cosDLon).toFloat()
         val z = (sinCLat * sinLat + cosCLat * cosLat * cosDLon).toFloat()
 
-        return ProjectedPoint(cx + x * rx, cy - y * ry, z)
+        out[0] = cx + x * rx
+        out[1] = cy - y * ry
+        out[2] = z
     }
 
     private fun findNearestPin(x: Float, y: Float): String? {
         val hitRadius = 26f * density
         var bestId: String? = null
         var bestDist = hitRadius
-        for (pin in visiblePins) {
-            val d = hypot((x - pin.x).toDouble(), (y - pin.y).toDouble()).toFloat()
+        for (i in 0 until visiblePinCount) {
+            val d = hypot((x - pinXs[i]).toDouble(), (y - pinYs[i]).toDouble()).toFloat()
             if (d < bestDist) {
                 bestDist = d
-                bestId = pin.regionId
+                bestId = pinIds[i]
             }
         }
         return bestId

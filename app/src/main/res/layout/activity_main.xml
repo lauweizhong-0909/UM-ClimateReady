@@ -5,7 +5,6 @@
     android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_light"
     tools:context=".MainActivity">
 
     <!-- Fragment Container for 5 Module Screens -->

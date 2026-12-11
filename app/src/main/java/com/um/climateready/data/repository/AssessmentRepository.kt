@@ -10,6 +10,7 @@ import com.um.climateready.core.util.AssessmentAnswerRecord
 import com.um.climateready.core.util.AssessmentAttempt
 import com.um.climateready.core.util.AssessmentResult
 import com.um.climateready.core.util.PostTestUnlockStatus
+import com.um.climateready.core.util.SafeLog
 import com.um.climateready.core.util.ScoringEngine
 import java.util.UUID
 
@@ -130,7 +131,8 @@ class AssessmentRepository(context: Context) {
         val raw = prefs.getString(draftKey(assessmentType), null) ?: return null
         return try {
             gson.fromJson(raw, AssessmentDraft::class.java)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            SafeLog.w("AssessmentRepository", "Corrupt assessment draft JSON for $assessmentType", e)
             null
         }
     }
@@ -152,7 +154,8 @@ class AssessmentRepository(context: Context) {
         val raw = prefs.getString(key, null) ?: return null
         return try {
             gson.fromJson(raw, AssessmentAttempt::class.java)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            SafeLog.w("AssessmentRepository", "Corrupt assessment attempt JSON for $key", e)
             null
         }
     }

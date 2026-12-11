@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.um.climateready.core.notification.WeatherAlertScheduler
+import com.um.climateready.core.util.DeviceLocationProvider
 import com.um.climateready.core.util.DisplayRefreshHelper
 import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.data.repository.AiQuizCacheRepository
@@ -123,6 +124,7 @@ class MainActivity : AppCompatActivity() {
 
             // Auto-generate this hour's 3 live AI quiz questions on app launch (enforces 1-hour cooldown)
             lifecycleScope.launch(Dispatchers.IO) {
+                AiQuizCacheRepository.preloadCache(applicationContext)
                 AiQuizCacheRepository.prefetchOnAppOpen(applicationContext)
                 WeatherAlertScheduler.runImmediateCheck(applicationContext)
             }
@@ -139,6 +141,15 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             pendingRecommendedUnitId = savedInstanceState.getString(STATE_PENDING_UNIT_ID)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Keep persisted location fresh whenever the user opens/resumes the app so background alerts stay accurate
+        lifecycleScope.launch(Dispatchers.IO) {
+            AiQuizCacheRepository.preloadCache(applicationContext)
+            DeviceLocationProvider.resolveCurrentOrSavedLocation(applicationContext)
         }
     }
 

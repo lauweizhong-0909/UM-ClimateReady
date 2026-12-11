@@ -15,13 +15,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Interactive 6-step Canvas illustration of the atmospheric greenhouse effect:
- * Step 1: Solar radiation enters atmosphere
- * Step 2: Earth's land & ocean absorb solar energy
- * Step 3: Warmed surface emits upward thermal infrared
- * Step 4: Greenhouse gases (CO2, CH4) absorb & re-emit infrared
- * Step 5: Thicker GHG blanket traps excess heat
- * Step 6: Net energy imbalance drives global warming (+ΔT)
+ * Interactive 6-step Canvas illustration of the atmospheric greenhouse effect.
+ * Preallocates all Paints, Paths, RectFs, and Shaders outside onDraw for zero draw allocations.
  */
 class GreenhouseDiagramView @JvmOverloads constructor(
     context: Context,
@@ -72,6 +67,14 @@ class GreenhouseDiagramView @JvmOverloads constructor(
     private val gasCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+    private val absorbGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(115, 255, 213, 79)
+        style = Paint.Style.FILL
+    }
+    private val warmingPillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(220, 211, 47, 47)
+        style = Paint.Style.FILL
+    }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textSize = 11f * density
@@ -84,14 +87,19 @@ class GreenhouseDiagramView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
+
     private val cardRect = RectF()
     private val earthOval = RectF()
     private val atmoOval = RectF()
+    private val absorbRect = RectF()
+    private val warmingPillRect = RectF()
+    private val earthClipPath = Path()
     private val arrowPath = Path()
 
     fun setStep(step: Int) {
         currentStep = step.coerceIn(1, 6)
         contentDescription = "Greenhouse effect diagram, Step $currentStep of 6"
+        updateBackdropShader(height.toFloat())
         invalidate()
     }
 
@@ -102,6 +110,18 @@ class GreenhouseDiagramView @JvmOverloads constructor(
         setMeasuredDimension(width, height)
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        updateBackdropShader(h.toFloat())
+    }
+
+    private fun updateBackdropShader(h: Float) {
+        if (h <= 0f) return
+        val topSky = if (currentStep == 6) Color.rgb(38, 32, 62) else Color.rgb(16, 36, 71)
+        val bottomSky = if (currentStep >= 5) Color.rgb(72, 48, 70) else Color.rgb(33, 78, 128)
+        bgPaint.shader = LinearGradient(0f, 0f, 0f, h, topSky, bottomSky, Shader.TileMode.CLAMP)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
@@ -110,9 +130,6 @@ class GreenhouseDiagramView @JvmOverloads constructor(
 
         // 1. Rounded space-to-sky backdrop
         cardRect.set(0f, 0f, w, h)
-        val topSky = if (currentStep == 6) Color.rgb(38, 32, 62) else Color.rgb(16, 36, 71)
-        val bottomSky = if (currentStep >= 5) Color.rgb(72, 48, 70) else Color.rgb(33, 78, 128)
-        bgPaint.shader = LinearGradient(0f, 0f, 0f, h, topSky, bottomSky, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(cardRect, 14f * density, 14f * density, bgPaint)
 
         // 2. Sun in top-left corner
@@ -120,9 +137,8 @@ class GreenhouseDiagramView @JvmOverloads constructor(
         val sunY = 38f * density
         canvas.drawCircle(sunX, sunY, 24f * density, sunGlowPaint)
         canvas.drawCircle(sunX, sunY, 15f * density, sunPaint)
-        canvas.drawText("SUN", sunX, sunY + 3.5f * density, smallLabelPaint.apply {
-            color = Color.rgb(90, 52, 0)
-        })
+        smallLabelPaint.color = Color.rgb(90, 52, 0)
+        canvas.drawText("SUN", sunX, sunY + 3.5f * density, smallLabelPaint)
         smallLabelPaint.color = Color.argb(225, 255, 255, 255)
 
         // 3. Curved Earth surface at bottom
@@ -136,9 +152,10 @@ class GreenhouseDiagramView @JvmOverloads constructor(
         canvas.drawOval(earthOval, earthPaint)
 
         // Ocean highlight on right half of Earth
+        earthClipPath.reset()
+        earthClipPath.addOval(earthOval, Path.Direction.CW)
         canvas.save()
-        val clipPath = Path().apply { addOval(earthOval, Path.Direction.CW) }
-        canvas.clipPath(clipPath)
+        canvas.clipPath(earthClipPath)
         canvas.drawRect(w * 0.56f, earthTopY, w, h, oceanPaint)
         canvas.restore()
 
@@ -163,14 +180,8 @@ class GreenhouseDiagramView @JvmOverloads constructor(
 
         // 6. Step 2: Surface absorption warm glow
         if (currentStep == 2) {
-            val absorbGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(115, 255, 213, 79)
-                style = Paint.Style.FILL
-            }
-            canvas.drawOval(
-                RectF(w * 0.22f, earthTopY - 4f * density, w * 0.54f, earthTopY + 18f * density),
-                absorbGlow
-            )
+            absorbRect.set(w * 0.22f, earthTopY - 4f * density, w * 0.54f, earthTopY + 18f * density)
+            canvas.drawOval(absorbRect, absorbGlowPaint)
             canvas.drawText("Surface Absorbs Heat", w * 0.38f, earthTopY + 26f * density, smallLabelPaint)
         }
 
@@ -183,27 +194,16 @@ class GreenhouseDiagramView @JvmOverloads constructor(
 
         // 8. Step 4+: Greenhouse Gas Molecules (CO2, CH4) + re-emission downward
         if (currentStep >= 4) {
-            val molecules = if (currentStep >= 5) {
-                listOf(
-                    Triple(w * 0.34f, atmoTopY + 18f * density, "CO₂"),
-                    Triple(w * 0.52f, atmoTopY + 10f * density, "CH₄"),
-                    Triple(w * 0.68f, atmoTopY + 14f * density, "CO₂"),
-                    Triple(w * 0.82f, atmoTopY + 26f * density, "CO₂")
-                )
-            } else {
-                listOf(
-                    Triple(w * 0.50f, atmoTopY + 12f * density, "CO₂"),
-                    Triple(w * 0.68f, atmoTopY + 16f * density, "CH₄")
-                )
-            }
-
             gasCirclePaint.color = if (currentStep >= 5) Color.rgb(230, 81, 0) else Color.rgb(2, 136, 209)
-            for ((mx, my, text) in molecules) {
-                canvas.drawCircle(mx, my, 13f * density, gasCirclePaint)
-                canvas.drawText(text, mx, my + 3.5f * density, smallLabelPaint)
+            if (currentStep >= 5) {
+                drawGasMolecule(canvas, w * 0.34f, atmoTopY + 18f * density, "CO₂")
+                drawGasMolecule(canvas, w * 0.52f, atmoTopY + 10f * density, "CH₄")
+                drawGasMolecule(canvas, w * 0.68f, atmoTopY + 14f * density, "CO₂")
+                drawGasMolecule(canvas, w * 0.82f, atmoTopY + 26f * density, "CO₂")
+            } else {
+                drawGasMolecule(canvas, w * 0.50f, atmoTopY + 12f * density, "CO₂")
+                drawGasMolecule(canvas, w * 0.68f, atmoTopY + 16f * density, "CH₄")
             }
-
-            // Re-emitted infrared arrow back down to Earth
             drawArrow(canvas, w * 0.52f, atmoTopY + 24f * density, w * 0.48f, earthTopY - 2f * density, trappedHeatPaint)
         }
 
@@ -215,13 +215,9 @@ class GreenhouseDiagramView @JvmOverloads constructor(
 
         // 10. Step 6: Warming imbalance pill in top-right
         if (currentStep == 6) {
-            val pillRect = RectF(w - 134f * density, 14f * density, w - 12f * density, 40f * density)
-            val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(220, 211, 47, 47)
-                style = Paint.Style.FILL
-            }
-            canvas.drawRoundRect(pillRect, 12f * density, 12f * density, pillPaint)
-            canvas.drawText("🔥 +ΔT Warming", pillRect.centerX(), pillRect.centerY() + 4f * density, labelPaint)
+            warmingPillRect.set(w - 134f * density, 14f * density, w - 12f * density, 40f * density)
+            canvas.drawRoundRect(warmingPillRect, 12f * density, 12f * density, warmingPillPaint)
+            canvas.drawText("🔥 +ΔT Warming", warmingPillRect.centerX(), warmingPillRect.centerY() + 4f * density, labelPaint)
         }
 
         // Footer label on Earth
@@ -231,6 +227,11 @@ class GreenhouseDiagramView @JvmOverloads constructor(
             h - 10f * density,
             smallLabelPaint
         )
+    }
+
+    private fun drawGasMolecule(canvas: Canvas, mx: Float, my: Float, text: String) {
+        canvas.drawCircle(mx, my, 13f * density, gasCirclePaint)
+        canvas.drawText(text, mx, my + 3.5f * density, smallLabelPaint)
     }
 
     private fun drawArrow(

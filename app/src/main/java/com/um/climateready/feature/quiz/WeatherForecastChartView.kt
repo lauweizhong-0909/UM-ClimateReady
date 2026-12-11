@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.um.climateready.R
@@ -18,6 +19,7 @@ import java.util.Locale
 /**
  * Custom lightweight Android Canvas chart visualizing a 12-hour predicted
  * temperature curve, rain probability bars, weather condition icons, and timestamps.
+ * All Paint, Path, RectF, Shader, and coordinate buffers are preallocated outside onDraw.
  */
 class WeatherForecastChartView @JvmOverloads constructor(
     context: Context,
@@ -26,9 +28,13 @@ class WeatherForecastChartView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var forecastPoints: List<HourlyWeatherForecast> = emptyList()
+    private var xsBuffer = FloatArray(12)
+    private var ysBuffer = FloatArray(12)
 
     private val density = resources.displayMetrics.density
-    private val scaledDensity = resources.displayMetrics.scaledDensity
+
+    private fun sp(value: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
 
     private val lineColor = ContextCompat.getColor(context, R.color.climate_green_primary)
     private val textPrimaryColor = ContextCompat.getColor(context, R.color.text_primary)
@@ -72,25 +78,25 @@ class WeatherForecastChartView @JvmOverloads constructor(
 
     private val tempTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textPrimaryColor
-        textSize = 11.5f * scaledDensity
+        textSize = sp(11.5f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
 
     private val iconTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 14f * scaledDensity
+        textSize = sp(14f)
         textAlign = Paint.Align.CENTER
     }
 
     private val rainTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = rainTextColor
-        textSize = 9.5f * scaledDensity
+        textSize = sp(9.5f)
         textAlign = Paint.Align.CENTER
     }
 
     private val timeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textSecondaryColor
-        textSize = 10.5f * scaledDensity
+        textSize = sp(10.5f)
         textAlign = Paint.Align.CENTER
     }
 
@@ -100,6 +106,10 @@ class WeatherForecastChartView @JvmOverloads constructor(
 
     fun setForecast(points: List<HourlyWeatherForecast>) {
         forecastPoints = points
+        if (points.size > xsBuffer.size) {
+            xsBuffer = FloatArray(points.size)
+            ysBuffer = FloatArray(points.size)
+        }
         contentDescription = if (points.isEmpty()) {
             "Weather forecast chart unavailable"
         } else {
@@ -118,6 +128,23 @@ class WeatherForecastChartView @JvmOverloads constructor(
         setMeasuredDimension(width, height)
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (h > 0) {
+            val topChartY = 26f * density
+            val bottomChartY = h.toFloat() - 62f * density
+            fillPaint.shader = LinearGradient(
+                0f,
+                topChartY,
+                0f,
+                bottomChartY,
+                Color.argb(64, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor)),
+                Color.argb(6, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor)),
+                Shader.TileMode.CLAMP
+            )
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (forecastPoints.isEmpty()) return
@@ -129,7 +156,6 @@ class WeatherForecastChartView @JvmOverloads constructor(
         val bottomChartY = h - 62f * density
         val chartHeight = (bottomChartY - topChartY).coerceAtLeast(24f * density)
 
-        // Subtle baseline
         canvas.drawLine(sidePad * 0.5f, bottomChartY, w - sidePad * 0.5f, bottomChartY, gridPaint)
 
         val minTemp = forecastPoints.minOf { it.temperatureC }
@@ -143,18 +169,14 @@ class WeatherForecastChartView @JvmOverloads constructor(
         val barHalfWidth = 10f * density
         val maxBarHeight = chartHeight * 0.52f
 
-        val xs = FloatArray(count)
-        val ys = FloatArray(count)
-
         for (i in 0 until count) {
             val point = forecastPoints[i]
             val x = if (count > 1) sidePad + i * stepX else w / 2f
             val normalized = ((point.temperatureC - paddedMin) / paddedSpan).toFloat().coerceIn(0f, 1f)
             val y = bottomChartY - normalized * chartHeight
-            xs[i] = x
-            ys[i] = y
+            xsBuffer[i] = x
+            ysBuffer[i] = y
 
-            // Rain probability bar behind temperature curve
             val barH = (point.rainProbability / 100f) * maxBarHeight
             if (barH > 1f) {
                 barRect.set(x - barHalfWidth, bottomChartY - barH, x + barHalfWidth, bottomChartY)
@@ -162,42 +184,31 @@ class WeatherForecastChartView @JvmOverloads constructor(
             }
         }
 
-        // Build smooth temperature curve + gradient area fill
         linePath.reset()
         fillPath.reset()
-        linePath.moveTo(xs[0], ys[0])
-        fillPath.moveTo(xs[0], bottomChartY)
-        fillPath.lineTo(xs[0], ys[0])
+        linePath.moveTo(xsBuffer[0], ysBuffer[0])
+        fillPath.moveTo(xsBuffer[0], bottomChartY)
+        fillPath.lineTo(xsBuffer[0], ysBuffer[0])
 
         for (i in 1 until count) {
-            val midX = (xs[i - 1] + xs[i]) / 2f
-            linePath.cubicTo(midX, ys[i - 1], midX, ys[i], xs[i], ys[i])
-            fillPath.cubicTo(midX, ys[i - 1], midX, ys[i], xs[i], ys[i])
+            val midX = (xsBuffer[i - 1] + xsBuffer[i]) / 2f
+            linePath.cubicTo(midX, ysBuffer[i - 1], midX, ysBuffer[i], xsBuffer[i], ysBuffer[i])
+            fillPath.cubicTo(midX, ysBuffer[i - 1], midX, ysBuffer[i], xsBuffer[i], ysBuffer[i])
         }
-        fillPath.lineTo(xs[count - 1], bottomChartY)
+        fillPath.lineTo(xsBuffer[count - 1], bottomChartY)
         fillPath.close()
 
-        fillPaint.shader = LinearGradient(
-            0f,
-            topChartY,
-            0f,
-            bottomChartY,
-            Color.argb(64, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor)),
-            Color.argb(6, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor)),
-            Shader.TileMode.CLAMP
-        )
         canvas.drawPath(fillPath, fillPaint)
         canvas.drawPath(linePath, linePaint)
 
-        // Draw points, temperature labels, icons, rain %, and time labels
         val iconY = bottomChartY + 18f * density
         val rainTextY = bottomChartY + 34f * density
         val timeY = bottomChartY + 50f * density
 
         for (i in 0 until count) {
             val point = forecastPoints[i]
-            val x = xs[i]
-            val y = ys[i]
+            val x = xsBuffer[i]
+            val y = ysBuffer[i]
 
             canvas.drawCircle(x, y, 5.5f * density, dotHaloPaint)
             canvas.drawCircle(x, y, 3.6f * density, dotPaint)

@@ -11,20 +11,62 @@
 
     <!-- Home Dashboard -->
     <string name="home_welcome_title">Welcome to UM ClimateReady</string>
-    <string name="home_welcome_subtitle">Universiti Malaya Student Preparedness Platform</string>
-    <string name="home_status_live">LIVE • Petaling Jaya Station</string>
+    <string name="home_header_mission">Dedicated to Universiti Malaya campus safety across heavy rain, extreme heat, and transboundary haze.</string>
+    <string name="home_cd_settings">Open Settings</string>
+    <string name="home_status_live">LIVE • Petaling Jaya / UM</string>
     <string name="home_status_condition">31°C | High Humidity (78%) | Moderate Rain Risk</string>
+    <string name="home_status_badge_format">%1$s • %2$s</string>
     <string name="home_assessment_card_title">Climate Awareness Assessment</string>
     <string name="home_assessment_card_desc">Take the 9-question diagnostic quiz to establish your baseline and get personalized study recommendations.</string>
+    <string name="home_assessment_post_badge_format">Post: %1$d / 9</string>
+    <string name="home_assessment_pre_badge_format">Pre: %1$d / 9</string>
+    <string name="home_assessment_both_done_desc">Pre-test and Post-test completed (%1$d/9). Open the Assessment Hub to compare your learning growth or retake.</string>
+    <string name="home_assessment_unlocked_desc">Baseline established (%1$d/9). You have completed sufficient micro-learning units to take the final Post-Assessment!</string>
+    <string name="home_assessment_unlocked_hint">🎉 Post-Assessment is unlocked! Ready to test your progress?</string>
+    <string name="home_assessment_locked_desc">Baseline score: %1$d/9. Study micro-learning modules to unlock the final post-assessment verification.</string>
+    <string name="home_assessment_locked_hint">Unlock requirement: complete %1$d more learning units (&gt;=2 per climate topic).</string>
     <string name="home_btn_start_assessment">Start Assessment</string>
-    <string name="home_btn_retake_assessment">Retake Assessment</string>
+    <string name="home_btn_open_assessment">Open Assessment</string>
     <string name="home_assessment_not_assessed">Not Assessed</string>
-    <string name="home_assessment_score_format">Score: %1$d / 9</string>
     <string name="home_learning_card_title">Micro-Learning Units</string>
+    <string name="home_learning_progress_default">0 of 12 units completed</string>
     <string name="home_learning_progress_format">%1$d of %2$d units completed</string>
     <string name="home_btn_start_learning">Start Learning</string>
     <string name="home_btn_resume_learning">Continue Learning</string>
     <string name="home_btn_review_lessons">Review Completed Units</string>
+    <string name="home_explore_section_title">Explore Campus Features</string>
+    <string name="home_action_quiz_title">AI Scenario Quiz</string>
+    <string name="home_action_quiz_desc">Test disaster decision skills with live weather &amp; JPJ-style scenarios</string>
+    <string name="home_action_explorer_title">Global Warming Explorer</string>
+    <string name="home_action_explorer_desc">Simulate +1.5°C, +2.0°C and +3.0°C climate trajectories for Malaysia</string>
+    <string name="home_action_resources_title">Emergency Resources &amp; Hotlines</string>
+    <string name="home_action_resources_desc">12 verified contacts: UM Security, Clinic (PKU), and NADMA</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_theme_header">Appearance Theme</string>
+    <string name="settings_theme_system">Follow System Default</string>
+    <string name="settings_theme_light">Light Mode</string>
+    <string name="settings_theme_dark">Dark Mode</string>
+    <string name="settings_api_header">Gemini 3.5 Flash Lite API Key</string>
+    <string name="settings_api_desc">Used for live AI weather quiz generation (stored locally on this device only, excluded from cloud backup).</string>
+    <string name="settings_api_hint">Enter Gemini API Key</string>
+    <string name="settings_api_test_btn">Test Key</string>
+    <string name="settings_api_status_custom">Custom key saved (gemini-3.5-flash-lite)</string>
+    <string name="settings_api_status_buildconfig">Using local.properties key</string>
+    <string name="settings_api_status_none">No key set (offline bank mode)</string>
+    <string name="settings_api_enter_first">Please enter an API key first.</string>
+    <string name="settings_api_testing">Testing gemini-3.5-flash-lite…</string>
+    <string name="settings_location_header">Location &amp; Weather Alerts</string>
+    <string name="settings_location_area_format">Area: %1$s (%2$s)</string>
+    <string name="settings_location_source_device">Last App-Opened Location</string>
+    <string name="settings_location_source_default">Campus Default</string>
+    <string name="settings_location_refresh_btn">Refresh Location</string>
+    <string name="settings_location_refreshing">Updating location…</string>
+    <string name="settings_alerts_switch">Weather &amp; Morning Alerts</string>
+    <string name="settings_alerts_desc">Background alerts check your last app-opened location for next-hour rain, current high temp (≥34°C), and a 7:30 AM briefing only when rainy or above baseline.</string>
 
     <!-- Module 2: Climate Micro-Learning -->
     <string name="learning_title">Climate Micro-Learning</string>
@@ -58,4 +100,69 @@
     <string name="learning_toast_completed">✓ \"%1$s\" marked as completed!</string>
     <string name="learning_toast_incomplete">\"%1$s\" marked as incomplete.</string>
     <string name="learning_error_unit_not_found">Unable to load this learning unit.</string>
+
+    <!-- Module 3: AI Scenario Quiz & Custom Practice -->
+    <string name="quiz_hub_title">AI Scenario Quiz &amp; Practice</string>
+    <string name="quiz_hub_subtitle">Module 3 • JPJ Undang-Undang Style • No Timer</string>
+    <string name="quiz_btn_refresh">Refresh</string>
+    <string name="quiz_env_loading">⛅ Loading live campus weather…</string>
+    <string name="quiz_temp_placeholder">Temp: --</string>
+    <string name="quiz_humidity_placeholder">Humidity: --</string>
+    <string name="quiz_rain_placeholder">Rain: --</string>
+    <string name="quiz_pm25_placeholder">PM2.5: --</string>
+    <string name="quiz_temp_format">Temp: %1$.1f°C</string>
+    <string name="quiz_temp_na">Temp: N/A</string>
+    <string name="quiz_humidity_format">Humidity: %1$d%%</string>
+    <string name="quiz_humidity_na">Humidity: N/A</string>
+    <string name="quiz_rain_format">Rain: %1$.1f mm</string>
+    <string name="quiz_rain_na">Rain: N/A</string>
+    <string name="quiz_pm25_format">PM2.5: %1$.0f µg/m³</string>
+    <string name="quiz_wind_format">Wind: %1$.0f km/h</string>
+    <string name="quiz_pm25_na">PM2.5: N/A</string>
+    <string name="quiz_forecast_loading">12h Prediction: Loading…</string>
+    <string name="quiz_focus_format">Live Focus: %1$s</string>
+    <string name="quiz_ai_card_title">🌧️ AI Real-Time Weather Quiz</string>
+    <string name="quiz_ai_card_desc">3 questions generated from live weather data + 5 classic JPJ-style scenarios (8 questions total, no timer, safe offline fallback).</string>
+    <string name="quiz_ai_cooldown_checking">⏱️ Checking AI generation status…</string>
+    <string name="quiz_ai_cooldown_generating">✨ Auto-generating 3 live AI questions for this hour…</string>
+    <string name="quiz_ai_cooldown_active_format">⏱️ Next AI regeneration in %1$s • Reusing 3 %2$s AI + 5 fresh Bank</string>
+    <string name="quiz_ai_cooldown_ready">✨ Ready to generate 3 live AI questions (1-hour cooldown applies)</string>
+    <string name="quiz_btn_start_ai">Start AI Quiz (8 Questions)</string>
+    <string name="quiz_btn_preparing_cached">Preparing 3 cached AI + 5 fresh Bank…</string>
+    <string name="quiz_btn_preparing_live">Preparing 3 AI + 5 fresh Bank…</string>
+    <string name="quiz_practice_card_title">🎯 Custom Extra Practice</string>
+    <string name="quiz_practice_card_desc">Practice unlimited questions from the 60-item offline JPJ question bank. Instant loading, zero network latency.</string>
+    <string name="quiz_practice_qty_label">Question Quantity</string>
+    <string name="quiz_practice_themes_label">Focus Themes (Select at least 1)</string>
+    <string name="quiz_theme_rain">🌧️ Heavy Rain &amp; Flooding</string>
+    <string name="quiz_theme_heat">🌡️ Extreme Heat</string>
+    <string name="quiz_theme_haze">🌫️ Haze &amp; Air Quality</string>
+    <string name="quiz_btn_start_practice_single">Start Practice (1 Question)</string>
+    <string name="quiz_btn_start_practice_plural">Start Practice (%1$d Questions)</string>
+    <string name="quiz_btn_history_empty">View Quiz History</string>
+    <string name="quiz_btn_history_count">View Quiz History (%1$d)</string>
+
+    <!-- Module 4: Explorer -->
+    <string name="explorer_illustration_badge">Simplified educational illustration</string>
+    <string name="explorer_autospin_on">Auto-Spin: On</string>
+    <string name="explorer_autospin_off">Auto-Spin: Off</string>
+    <string name="explorer_slider_co2_format">CO₂ Concentration: %1$d ppm</string>
+    <string name="explorer_slider_ch4_format">CH₄ (Methane): %1$.1f ppm</string>
+    <string name="explorer_slider_deforest_format">Deforestation &amp; Land Clearing: %1$d%%</string>
+    <string name="explorer_slider_clean_format">Clean Energy Adoption: %1$d%%</string>
+    <string name="explorer_sim_temp_format">Projected Global Warming: +%1$.1f°C</string>
+    <string name="explorer_sim_consequences_format">Sea-Level Rise: +%1$.2fm • Arctic Sea Ice Remaining: %2$d%%</string>
+    <string name="explorer_region_badge_format">%1$s • Risk %2$d%%</string>
+    <string name="explorer_region_forecast_format">Simulated Local Warming: +%1$.1f°C (%2$.1f× global) • %3$s</string>
+
+    <!-- Module 5: Directory -->
+    <string name="resources_title">UM Climate Directory</string>
+    <string name="resources_subtitle">Module 5 • 12 Verified Campus &amp; National Support Contacts</string>
+    <string name="resources_search_hint">Search contacts, facilities, hotlines…</string>
+    <string name="resources_chip_all">All</string>
+    <string name="resources_chip_rain">Heavy Rain</string>
+    <string name="resources_chip_heat">Extreme Heat</string>
+    <string name="resources_chip_haze">Haze &amp; AQI</string>
+    <string name="resources_chip_climate">Climate Change</string>
+    <string name="resources_empty">No resources match your search.</string>
 </resources>

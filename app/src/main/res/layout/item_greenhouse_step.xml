@@ -68,9 +68,9 @@
             android:backgroundTint="@color/divider_line"
             android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
-            android:text="Simplified educational illustration"
+            android:text="@string/explorer_illustration_badge"
             android:textColor="@color/text_secondary"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
     </LinearLayout>
