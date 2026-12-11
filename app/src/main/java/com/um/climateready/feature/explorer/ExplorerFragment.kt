@@ -68,16 +68,6 @@ class ExplorerFragment : Fragment() {
             binding.btnToggleAutoSpin.text = if (next) "Auto-Spin: On" else "Auto-Spin: Off"
         }
 
-        binding.btnZoomIn.setOnClickListener {
-            binding.earthGlobeView.zoomBy(1.35f)
-        }
-        binding.btnZoomOut.setOnClickListener {
-            binding.earthGlobeView.zoomBy(0.74f)
-        }
-        binding.btnZoomReset.setOnClickListener {
-            binding.earthGlobeView.resetZoom()
-        }
-
         // 2. Climate Factor Sliders & Presets
         setupClimateFactorControls()
 

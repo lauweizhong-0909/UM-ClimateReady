@@ -11,6 +11,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
@@ -52,10 +53,23 @@ class EarthGlobeView @JvmOverloads constructor(
     private var downTouchY = 0f
     private var isDragging = false
     private var isScaling = false
+    private var wasDoubleTap = false
 
     private var focusAnimator: ValueAnimator? = null
     private var onRegionTapped: ((EarthRegionImpact) -> Unit)? = null
     private val visiblePins = mutableListOf<PinHitTarget>()
+
+    private val gestureDetector = GestureDetector(
+        context,
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                wasDoubleTap = true
+                val target = if (zoomScale < 1.8f) 2.3f else MIN_ZOOM
+                animateZoomTo(target)
+                return true
+            }
+        }
+    )
 
     private val scaleDetector = ScaleGestureDetector(
         context,
@@ -271,25 +285,11 @@ class EarthGlobeView @JvmOverloads constructor(
 
     fun isAutoSpinEnabled(): Boolean = autoSpinEnabled
 
-    fun zoomBy(factor: Float) {
+    private fun animateZoomTo(targetZoom: Float) {
         focusAnimator?.cancel()
         val startZoom = zoomScale
-        val endZoom = (zoomScale * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val endZoom = targetZoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
         focusAnimator = ValueAnimator.ofFloat(startZoom, endZoom).apply {
-            duration = 220L
-            interpolator = DecelerateInterpolator()
-            addUpdateListener {
-                zoomScale = it.animatedValue as Float
-                invalidate()
-            }
-            start()
-        }
-    }
-
-    fun resetZoom() {
-        focusAnimator?.cancel()
-        val startZoom = zoomScale
-        focusAnimator = ValueAnimator.ofFloat(startZoom, MIN_ZOOM).apply {
             duration = 260L
             interpolator = DecelerateInterpolator()
             addUpdateListener {
@@ -353,6 +353,7 @@ class EarthGlobeView @JvmOverloads constructor(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         scaleDetector.onTouchEvent(event)
+        gestureDetector.onTouchEvent(event)
         if (event.pointerCount > 1 || isScaling) {
             parent?.requestDisallowInterceptTouchEvent(true)
             isDragging = true
@@ -367,6 +368,7 @@ class EarthGlobeView @JvmOverloads constructor(
                 downTouchX = event.x
                 downTouchY = event.y
                 isDragging = false
+                wasDoubleTap = false
                 parent?.requestDisallowInterceptTouchEvent(true)
                 return true
             }
@@ -386,7 +388,7 @@ class EarthGlobeView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 parent?.requestDisallowInterceptTouchEvent(false)
-                if (!isDragging && event.actionMasked == MotionEvent.ACTION_UP) {
+                if (!isDragging && !wasDoubleTap && event.actionMasked == MotionEvent.ACTION_UP) {
                     val tapped = findNearestPin(event.x, event.y)
                     if (tapped != null) {
                         val region = EarthRegionsData.byId(tapped)
@@ -397,6 +399,7 @@ class EarthGlobeView @JvmOverloads constructor(
                     performClick()
                 }
                 isDragging = false
+                wasDoubleTap = false
                 if (autoSpinEnabled) {
                     removeCallbacks(autoSpinRunnable)
                     post(autoSpinRunnable)
@@ -600,7 +603,7 @@ class EarthGlobeView @JvmOverloads constructor(
 
         // Bottom hint
         canvas.drawText(
-            "Drag to spin • Pinch or use +/- to zoom • Tap any pin",
+            "Drag to spin • Pinch or double-tap to zoom • Tap any pin",
             w * 0.5f,
             h - 9f * density,
             hintPaint
