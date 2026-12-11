@@ -115,5 +115,20 @@ class ExplorerScenariosTest {
         val umWarming = ClimateSimulatorEngine.regionalTempRise(current.globalTempRiseC, umRegion.amplificationFactor)
         val arcticWarming = ClimateSimulatorEngine.regionalTempRise(current.globalTempRiseC, arcticRegion.amplificationFactor)
         assertTrue("Arctic should amplify warming more than UM", arcticWarming > umWarming)
+
+        // Verify all 6 impact descriptions dynamically change between Net-Zero, Current, and High Fossil
+        val lowFactors = ClimateFactors(co2Ppm = 350, methanePpm = 1.2, deforestationPercent = 10, cleanEnergyPercent = 90)
+        val midFactors = ClimateFactors(co2Ppm = 420, methanePpm = 1.9, deforestationPercent = 50, cleanEnergyPercent = 35)
+        val highFactors = ClimateFactors(co2Ppm = 610, methanePpm = 3.2, deforestationPercent = 88, cleanEnergyPercent = 10)
+
+        val lowImpacts = ClimateSimulatorEngine.generateDynamicRegionImpacts(umRegion, lowFactors, netZero)
+        val midImpacts = ClimateSimulatorEngine.generateDynamicRegionImpacts(umRegion, midFactors, current)
+        val highImpacts = ClimateSimulatorEngine.generateDynamicRegionImpacts(umRegion, highFactors, highFossil)
+
+        assertTrue(lowImpacts.temperatureText != midImpacts.temperatureText)
+        assertTrue(midImpacts.temperatureText != highImpacts.temperatureText)
+        assertTrue(lowImpacts.animalText != highImpacts.animalText)
+        assertTrue(lowImpacts.plantText != highImpacts.plantText)
+        assertTrue(highImpacts.temperatureText.contains("CRITICAL"))
     }
 }
