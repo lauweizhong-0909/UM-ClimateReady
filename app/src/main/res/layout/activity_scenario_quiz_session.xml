@@ -103,6 +103,28 @@
                     android:progress="1"
                     android:progressTint="@color/climate_green_primary" />
 
+                <!-- JPJ Scenario Illustration Card (shown for offline bank questions with matching asset) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardSessionIllustration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/divider_line"
+                    app:cardBackgroundColor="@color/card_surface">
+
+                    <ImageView
+                        android:id="@+id/ivSessionIllustration"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="Scenario illustration" />
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- Question Narrative Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
