@@ -16,7 +16,6 @@ import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.chip.Chip
 import com.google.android.material.tabs.TabLayoutMediator
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentExplorerBinding
@@ -30,7 +29,6 @@ class ExplorerFragment : Fragment() {
 
     private var selectedScenario = "1.5"
     private var currentStep = 1
-    private var selectedGroup = RegionGroup.LOCAL
     private var selectedRegionId = "um"
 
     private var currentFactors = ClimateFactors()
@@ -54,7 +52,6 @@ class ExplorerFragment : Fragment() {
             selectedScenario = savedInstanceState.getString(KEY_SCENARIO, "1.5") ?: "1.5"
             currentStep = savedInstanceState.getInt(KEY_STEP, 1).coerceIn(1, 6)
             selectedRegionId = savedInstanceState.getString(KEY_REGION_ID, "um") ?: "um"
-            selectedGroup = EarthRegionsData.byId(selectedRegionId).group
             currentFactors = ClimateFactors(
                 co2Ppm = savedInstanceState.getInt(KEY_CO2, 420),
                 methanePpm = savedInstanceState.getDouble(KEY_CH4, 1.9),
@@ -78,30 +75,15 @@ class ExplorerFragment : Fragment() {
         // 2. Climate Factor Sliders & Presets
         setupClimateFactorControls()
 
-        // 3. Region Group & Area Chips
-        binding.chipGroupLocal.setOnClickListener {
-            selectedGroup = RegionGroup.LOCAL
-            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
-        }
-        binding.chipGroupContinents.setOnClickListener {
-            selectedGroup = RegionGroup.CONTINENTS
-            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
-        }
-        binding.chipGroupOceans.setOnClickListener {
-            selectedGroup = RegionGroup.OCEANS
-            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
-        }
-
-        // 4. Interactive 6-Step Greenhouse Horizontal ViewPager2 Carousel
+        // 3. Interactive 6-Step Greenhouse Horizontal ViewPager2 Carousel
         setupGreenhouseCarousel()
 
-        // 5. Interactive Warming Scenario Temperature Slider (+1.5°C, +2.0°C, +3.0°C)
+        // 4. Interactive Warming Scenario Temperature Slider (+1.5°C, +2.0°C, +3.0°C)
         setupWarmingScenarioSlider()
 
         syncSlidersToFactors()
         applyClimateSimulation()
-        syncGroupChip()
-        populateRegionChips(selectedRegionId, animateGlobe = false)
+        selectRegion(EarthRegionsData.byId(selectedRegionId), animateGlobe = false)
         showScenario(selectedScenario, animateBadge = false)
     }
 
@@ -237,62 +219,11 @@ class ExplorerFragment : Fragment() {
         renderSelectedRegionDetails(EarthRegionsData.byId(selectedRegionId))
     }
 
-    private fun syncGroupChip() {
-        when (selectedGroup) {
-            RegionGroup.LOCAL -> binding.chipGroupLocal.isChecked = true
-            RegionGroup.CONTINENTS -> binding.chipGroupContinents.isChecked = true
-            RegionGroup.OCEANS -> binding.chipGroupOceans.isChecked = true
-        }
-    }
-
-    private fun populateRegionChips(selectId: String, animateGlobe: Boolean) {
-        val regions = EarthRegionsData.byGroup(selectedGroup)
-        val group = binding.chipGroupRegions
-        group.removeAllViews()
-
-        val ctx = requireContext()
-        var targetRegion = regions.first()
-        regions.forEach { region ->
-            val chip = Chip(ctx).apply {
-                id = View.generateViewId()
-                tag = region.id
-                text = region.name
-                isCheckable = true
-                isChecked = region.id == selectId
-                setOnClickListener {
-                    selectRegion(region, animateGlobe = true)
-                }
-            }
-            if (region.id == selectId) {
-                targetRegion = region
-            }
-            group.addView(chip)
-        }
-
-        selectRegion(targetRegion, animateGlobe = animateGlobe, rebuildChipsIfGroupChanged = false)
-    }
-
     private fun selectRegion(
         region: EarthRegionImpact,
-        animateGlobe: Boolean,
-        rebuildChipsIfGroupChanged: Boolean = true
+        animateGlobe: Boolean
     ) {
-        val groupChanged = selectedGroup != region.group
-        selectedGroup = region.group
         selectedRegionId = region.id
-
-        if (groupChanged && rebuildChipsIfGroupChanged) {
-            syncGroupChip()
-            populateRegionChips(region.id, animateGlobe = animateGlobe)
-            return
-        }
-
-        // Sync checked state on the matching region chip
-        for (i in 0 until binding.chipGroupRegions.childCount) {
-            val child = binding.chipGroupRegions.getChildAt(i) as? Chip ?: continue
-            child.isChecked = (child.tag == region.id)
-        }
-
         binding.earthGlobeView.focusRegion(region, animate = animateGlobe)
         renderSelectedRegionDetails(region)
     }
