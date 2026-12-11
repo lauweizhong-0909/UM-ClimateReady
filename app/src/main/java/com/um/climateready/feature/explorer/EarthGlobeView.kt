@@ -11,6 +11,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.view.Choreographer
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -92,13 +93,23 @@ class EarthGlobeView @JvmOverloads constructor(
         }
     )
 
-    private val autoSpinRunnable = object : Runnable {
-        override fun run() {
-            if (autoSpinEnabled && !isDragging) {
-                centerLon = normalizeLon(centerLon + 0.55f)
-                invalidate()
-                postDelayed(this, 16L)
+    private var lastFrameTimeNanos: Long = 0L
+
+    private val autoSpinFrameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!autoSpinEnabled || isDragging) {
+                lastFrameTimeNanos = 0L
+                return
             }
+            if (lastFrameTimeNanos > 0L) {
+                val dtSec = ((frameTimeNanos - lastFrameTimeNanos) / 1_000_000_000.0)
+                    .toFloat()
+                    .coerceIn(0f, 0.05f)
+                centerLon = normalizeLon(centerLon + AUTO_SPIN_DEG_PER_SEC * dtSec)
+                invalidate()
+            }
+            lastFrameTimeNanos = frameTimeNanos
+            Choreographer.getInstance().postFrameCallback(this)
         }
     }
 
@@ -279,8 +290,11 @@ class EarthGlobeView @JvmOverloads constructor(
 
     fun setAutoSpin(enabled: Boolean) {
         autoSpinEnabled = enabled
-        removeCallbacks(autoSpinRunnable)
-        if (enabled) post(autoSpinRunnable)
+        Choreographer.getInstance().removeFrameCallback(autoSpinFrameCallback)
+        lastFrameTimeNanos = 0L
+        if (enabled) {
+            Choreographer.getInstance().postFrameCallback(autoSpinFrameCallback)
+        }
     }
 
     fun isAutoSpinEnabled(): Boolean = autoSpinEnabled
@@ -340,7 +354,8 @@ class EarthGlobeView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        removeCallbacks(autoSpinRunnable)
+        Choreographer.getInstance().removeFrameCallback(autoSpinFrameCallback)
+        lastFrameTimeNanos = 0L
         focusAnimator?.cancel()
     }
 
@@ -401,8 +416,9 @@ class EarthGlobeView @JvmOverloads constructor(
                 isDragging = false
                 wasDoubleTap = false
                 if (autoSpinEnabled) {
-                    removeCallbacks(autoSpinRunnable)
-                    post(autoSpinRunnable)
+                    Choreographer.getInstance().removeFrameCallback(autoSpinFrameCallback)
+                    lastFrameTimeNanos = 0L
+                    Choreographer.getInstance().postFrameCallback(autoSpinFrameCallback)
                 }
                 return true
             }
@@ -747,6 +763,7 @@ class EarthGlobeView @JvmOverloads constructor(
     companion object {
         private const val MIN_ZOOM = 1.0f
         private const val MAX_ZOOM = 3.2f
+        private const val AUTO_SPIN_DEG_PER_SEC = 32f
     }
 
     private fun normalizeLon(lon: Float): Float {
