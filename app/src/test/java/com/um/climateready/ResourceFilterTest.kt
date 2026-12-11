@@ -47,4 +47,32 @@ class ResourceFilterTest {
     fun noMatch_returnsEmpty() {
         assertTrue(ResourceFilter.filter(sample, "zzzz", "ALL").isEmpty())
     }
+
+    @Test
+    fun whitespaceOnlyQuery_returnsAll() {
+        // Query is trimmed, so spaces alone count as an empty search
+        assertEquals(3, ResourceFilter.filter(sample, "   ", "ALL").size)
+    }
+
+    @Test
+    fun queryWithSurroundingSpaces_stillMatches() {
+        assertEquals(1, ResourceFilter.filter(sample, "  clinic  ", "ALL").size)
+    }
+
+    @Test
+    fun nullCategory_behavesLikeAll() {
+        assertEquals(3, ResourceFilter.filter(sample, "", null).size)
+        assertEquals(1, ResourceFilter.filter(sample, "clinic", null).size)
+    }
+
+    @Test
+    fun emptyResourceList_returnsEmpty() {
+        assertTrue(ResourceFilter.filter(emptyList(), "clinic", "ALL").isEmpty())
+    }
+
+    @Test
+    fun categoryWithNoResources_returnsEmpty() {
+        // Sample data has no CLIMATE_CHANGE resource
+        assertTrue(ResourceFilter.filter(sample, "", "CLIMATE_CHANGE").isEmpty())
+    }
 }
