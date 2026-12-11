@@ -27,7 +27,7 @@
     "explanation": "PJ Gate represents a natural localized depression prone to surface runoff accumulation; students should route through elevated internal campus roads.",
     "relatedLearningUnitId": "RAIN_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_sq_rain_01"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_02",
@@ -57,7 +57,7 @@
     "explanation": "Swirling water indicates a high-velocity suction vortex capable of trapping feet into dislodged inspection gratings.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_drain"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_03",
@@ -87,7 +87,7 @@
     "explanation": "Basement car parks represent high-risk containment basins during severe continuous rainfall events; vehicles should be staged on higher ground early.",
     "relatedLearningUnitId": "RAIN_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_04",
@@ -117,7 +117,7 @@
     "explanation": "Water conducts high-voltage ground gradients from severed lines; keep a safe clearance of at least 10 meters and report immediately.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_05",
@@ -147,7 +147,7 @@
     "explanation": "Late afternoon convective storms in the Klang Valley cause sudden localized transit delays and heavy downpours requiring waterproof precautions.",
     "relatedLearningUnitId": "RAIN_01",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_06",
@@ -177,7 +177,7 @@
     "explanation": "Moving water generates significant buoyant uplift and lateral force capable of sweeping light vehicles off roadways.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_07",
@@ -207,7 +207,7 @@
     "explanation": "Inter-monsoon convective heating causes rapid cloud updrafts and short-duration, high-intensity precipitation bursts.",
     "relatedLearningUnitId": "RAIN_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_08",
@@ -237,7 +237,7 @@
     "explanation": "Impervious paved surfaces destroy hydrological retention, causing rapid overland runoff volumes that overwhelm stormwater infrastructure.",
     "relatedLearningUnitId": "RAIN_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_09",
@@ -267,7 +267,7 @@
     "explanation": "Red warnings signify critical extreme precipitation exceeding 240 mm in 24 hours with imminent severe flooding risk.",
     "relatedLearningUnitId": "RAIN_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_10",
@@ -297,7 +297,7 @@
     "explanation": "Urban floodwaters carry bacterial and rodent pathogens (Leptospirosis) that penetrate micro-abrasions in human skin.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_11",
@@ -327,7 +327,7 @@
     "explanation": "Surcharge water pressure in storm culverts frequently lifts heavy cast-iron manhole covers, creating invisible deadly drop-offs.",
     "relatedLearningUnitId": "RAIN_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_12",
@@ -357,7 +357,7 @@
     "explanation": "Official disaster coordination and validated shelter deployments are managed centrally by NADMA and JKM in Malaysia.",
     "relatedLearningUnitId": "RAIN_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_13",
@@ -387,7 +387,7 @@
     "explanation": "Rising exterior water equalizes door pressure and will rapidly trap occupants inside; escape to higher ground immediately.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_14",
@@ -417,7 +417,7 @@
     "explanation": "Northeast monsoon cold surges channel sustained maritime moisture toward the Malaysian peninsula, driving continuous heavy rain.",
     "relatedLearningUnitId": "RAIN_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_15",
@@ -447,7 +447,7 @@
     "explanation": "Critical documents, emergency communication power, and life-essential prescriptions are paramount in flood displacements.",
     "relatedLearningUnitId": "RAIN_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_16",
@@ -477,7 +477,7 @@
     "explanation": "Swift-water currents and submerged entanglement hazards cause over 50% of flood-related civilian fatalities during rescue attempts.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_17",
@@ -507,7 +507,7 @@
     "explanation": "Retention basins attenuate peak storm runoff hydrographs, preventing sudden downstream canal overflow.",
     "relatedLearningUnitId": "RAIN_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_18",
@@ -537,7 +537,7 @@
     "explanation": "Cumulonimbus clouds exhibit deep vertical convection containing massive precipitable water vapor and electrical charge.",
     "relatedLearningUnitId": "RAIN_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_19",
@@ -567,7 +567,7 @@
     "explanation": "De-energizing the main distribution panel prevents electrocution through standing water; never touch if standing in water.",
     "relatedLearningUnitId": "RAIN_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_RAIN_20",
@@ -597,7 +597,7 @@
     "explanation": "High pressure differentials and damaged distribution piping often allow contaminated floodwater ingress into clean water conduits.",
     "relatedLearningUnitId": "RAIN_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_rain_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_01",
@@ -627,7 +627,7 @@
     "explanation": "Shaded canopy routes reduce radiant heat absorption by up to 10–15°C compared to open, unshaded asphalt pavements.",
     "relatedLearningUnitId": "HEAT_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_sq_heat_01"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_02",
@@ -657,7 +657,7 @@
     "explanation": "Dry skin and delirium signify life-threatening Heat Stroke; rapid cooling and urgent medical resuscitation are mandatory.",
     "relatedLearningUnitId": "HEAT_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_walkway"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_03",
@@ -687,7 +687,7 @@
     "explanation": "High caffeine acts as a mild diuretic and elevates metabolic rate; steady intake of plain water and electrolytes sustains blood volume.",
     "relatedLearningUnitId": "HEAT_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_hydration"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_04",
@@ -717,7 +717,7 @@
     "explanation": "Unacclimatized individuals require 10–14 days to adjust to tropical heat stress; outdoor activity during peak solar hours should be strictly curtailed.",
     "relatedLearningUnitId": "HEAT_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_walkway"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_05",
@@ -747,7 +747,7 @@
     "explanation": "UV-rated umbrellas and tree shade eliminate direct solar radiation, lowering apparent temperature exposure significantly.",
     "relatedLearningUnitId": "HEAT_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_walkway"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_06",
@@ -777,7 +777,7 @@
     "explanation": "High atmospheric vapor saturation prevents sweat from vaporizing, disabling the human body's primary heat-dissipating cooling method.",
     "relatedLearningUnitId": "HEAT_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_07",
@@ -807,7 +807,7 @@
     "explanation": "Heavy sweating accompanied by pale, clammy skin and nausea is classic clinical presentation for Heat Exhaustion.",
     "relatedLearningUnitId": "HEAT_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_walkway"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_08",
@@ -837,7 +837,7 @@
     "explanation": "Light colors reflect solar thermal radiation, while loose weaves promote natural air circulation and sweat evaporation.",
     "relatedLearningUnitId": "HEAT_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_09",
@@ -867,7 +867,7 @@
     "explanation": "Impervious structural materials and vehicular waste heat elevate urban air temperatures several degrees above vegetated countryside.",
     "relatedLearningUnitId": "HEAT_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_10",
@@ -897,7 +897,7 @@
     "explanation": "The Heat Index measures the combined physiological impact of ambient temperature and moisture content on human thermoregulation.",
     "relatedLearningUnitId": "HEAT_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_11",
@@ -927,7 +927,7 @@
     "explanation": "Depressed gag reflexes in unconscious patients allow fluids to enter the trachea and pulmonary tree; prioritize active external cooling.",
     "relatedLearningUnitId": "HEAT_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_sq_heat_11"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_12",
@@ -957,7 +957,7 @@
     "explanation": "Applying cold compresses directly over major arterial conduits (carotid, femoral, axillary) rapidly cools circulating systemic blood.",
     "relatedLearningUnitId": "HEAT_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_13",
@@ -987,7 +987,7 @@
     "explanation": "Leaf canopies intercept direct shortwave solar radiation and transpire moisture, significantly moderating surrounding air temperature.",
     "relatedLearningUnitId": "HEAT_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_14",
@@ -1017,7 +1017,7 @@
     "explanation": "The autonomic nervous system dilates superficial cutaneous capillaries to radiate heat outward and initiates active eccrine sweating.",
     "relatedLearningUnitId": "HEAT_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_15",
@@ -1047,7 +1047,7 @@
     "explanation": "Rapid ingestion of large ice-cold boluses can trigger gastric vascular spasms and emesis; sip cool fluids steadily.",
     "relatedLearningUnitId": "HEAT_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_hydration"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_16",
@@ -1077,7 +1077,7 @@
     "explanation": "Urinary color concentration directly reflects renal water retention in response to systemic fluid balance.",
     "relatedLearningUnitId": "HEAT_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_hydration"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_17",
@@ -1107,7 +1107,7 @@
     "explanation": "Acclimatization optimizes sweating efficiency (more dilute sweat, faster activation) and expands circulating plasma volume.",
     "relatedLearningUnitId": "HEAT_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_18",
@@ -1137,7 +1137,7 @@
     "explanation": "Children and the elderly exhibit diminished thermoregulatory autonomic reserves and blunted thirst sensation mechanisms.",
     "relatedLearningUnitId": "HEAT_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_19",
@@ -1167,7 +1167,7 @@
     "explanation": "Copious sweating depletes sodium; drinking pure water in extreme excess without electrolytes can dilute blood sodium (hyponatremia).",
     "relatedLearningUnitId": "HEAT_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HEAT_20",
@@ -1197,7 +1197,7 @@
     "explanation": "Heat cramps represent the initial warning stage; unmitigated exertion quickly cascades into thermoregulatory collapse.",
     "relatedLearningUnitId": "HEAT_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_heat_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_01",
@@ -1227,7 +1227,7 @@
     "explanation": "Fine particulate matter (PM2.5) bypasses loose surgical masks; certified respirators create an electrostatic seal that traps sub- micron aerosols.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_sq_haze_01"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_02",
@@ -1257,7 +1257,7 @@
     "explanation": "An API >200 mandates the complete cessation of vigorous outdoor activities to protect cardiovascular and respiratory health.",
     "relatedLearningUnitId": "HAZE_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_mask"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_03",
@@ -1287,7 +1287,7 @@
     "explanation": "Smoke particulates trigger severe bronchospasms in asthmatics; keep rooms sealed from outdoor ingress and access clinical care.",
     "relatedLearningUnitId": "HAZE_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_04",
@@ -1317,7 +1317,7 @@
     "explanation": "Sealing apertures prevents ambient particulate ingress; avoid burning incense or candles which introduces additional dangerous indoor VOCs.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_05",
@@ -1347,7 +1347,7 @@
     "explanation": "APIMS is Malaysia's statutory air quality monitoring system, maintaining certified ambient monitoring stations across Petaling and Klang Valley.",
     "relatedLearningUnitId": "HAZE_01",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_06",
@@ -1377,7 +1377,7 @@
     "explanation": "PM2.5 particles are small enough to bypass upper mucosal filtration, inducing systemic vascular inflammation and arterial damage.",
     "relatedLearningUnitId": "HAZE_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_07",
@@ -1407,7 +1407,7 @@
     "explanation": "Dry conditions during the Southwest Monsoon generate prevailing south-westerly wind trajectories carrying combustion plumes.",
     "relatedLearningUnitId": "HAZE_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_08",
@@ -1437,7 +1437,7 @@
     "explanation": "Inhaled combustion aerosols aggravate bronchial hyperreactivity and provoke systemic vascular stress, accelerating heart attacks.",
     "relatedLearningUnitId": "HAZE_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_09",
@@ -1467,7 +1467,7 @@
     "explanation": "Without an airtight perimeter facial seal, microscopic aerosols easily enter respiratory pathways through lateral clearances.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_10",
@@ -1497,7 +1497,7 @@
     "explanation": "When the API exceeds 200, schools are officially directed to suspend in-person classes and transition to home-based online learning.",
     "relatedLearningUnitId": "HAZE_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_11",
@@ -1527,7 +1527,7 @@
     "explanation": "Peatlands contain meters-deep organic biomass that undergoes low-temperature, incomplete smoldering combustion, emitting immense particulate loads.",
     "relatedLearningUnitId": "HAZE_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_sq_haze_11"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_12",
@@ -1557,7 +1557,7 @@
     "explanation": "Atmospheric aerosols lodge beneath hydrogel lenses, causing mechanical corneal abrasions and severe secondary keratoconjunctivitis.",
     "relatedLearningUnitId": "HAZE_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_13",
@@ -1587,7 +1587,7 @@
     "explanation": "True HEPA filters capture ≥99.97% of microscopic particulates down to 0.3 microns through mechanical interception and Brownian diffusion.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_14",
@@ -1617,7 +1617,7 @@
     "explanation": "0–50 is Good; 51–100 is Moderate; 101–200 is Unhealthy; 201–300 is Very Unhealthy; >300 is Hazardous.",
     "relatedLearningUnitId": "HAZE_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_15",
@@ -1647,7 +1647,7 @@
     "explanation": "Heavy ventilation bypasses natural nasal mucosal filtration, multiplying the total mass of toxic particulates deposited into bronchial tissues.",
     "relatedLearningUnitId": "HAZE_03",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_16",
@@ -1677,7 +1677,7 @@
     "explanation": "Inhaling sharply creates negative pressure inside a properly fitted respirator; outward air escape or immediate eyewear fogging indicates seal failure.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_mask"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_17",
@@ -1707,7 +1707,7 @@
     "explanation": "Incomplete organic combustion coats soot cores with carcinogenic PAHs and oxidizing chemical intermediates.",
     "relatedLearningUnitId": "HAZE_01",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_18",
@@ -1737,7 +1737,7 @@
     "explanation": "Readings exceeding 300 indicate an acute environmental crisis where emergency containment protocols and widespread shutdowns occur.",
     "relatedLearningUnitId": "HAZE_02",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_19",
@@ -1767,7 +1767,7 @@
     "explanation": "Saline rinses and sustained oral hydration promote ciliary clearance of entrapped coarse particulates from upper pharyngeal surfaces.",
     "relatedLearningUnitId": "HAZE_03",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   },
   {
     "id": "SQ_HAZE_20",
@@ -1797,6 +1797,6 @@
     "explanation": "External intake vents bypass room containment, drawing high concentrations of fine outdoor particulates directly into the cabin or bedroom.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_campus"
+    "imageAsset": ""
   }
 ]
