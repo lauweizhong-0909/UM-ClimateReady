@@ -16,6 +16,8 @@ import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.QuizHistoryRepository
 import com.um.climateready.databinding.FragmentQuizBinding
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -156,28 +158,29 @@ class QuizFragment : Fragment() {
                     val liveHazard = env.dominantHazardCategory
 
                     val aiQuestions = aiSeeds.map { seed ->
-                        val fallback = ScenarioQuizViewModel.toUiQuestion(seed, isAiGenerated = false)
-                        val prompt =
-                            "Current UM / Petaling Jaya live weather: ${env.weatherCondition}, $liveSummary. " +
-                                "12h prediction: ${env.forecastSummary}. " +
-                                "Active campus hazard focus: $liveHazard. " +
-                                "Required category: ${seed.category}. " +
-                                "Reference campus scenario: ${seed.scenario}"
+                        async(Dispatchers.IO) {
+                            val fallback = ScenarioQuizViewModel.toUiQuestion(seed, isAiGenerated = false)
+                            val prompt =
+                                "Current UM / Petaling Jaya live weather: ${env.weatherCondition}, $liveSummary. " +
+                                    "12h prediction: ${env.forecastSummary}. " +
+                                    "STRICTLY use category=\"${seed.category}\" and a matching relatedLearningUnitId. " +
+                                    "Reference campus scenario: ${seed.scenario}"
 
-                        val generated = questionProvider.getQuestion(
-                            scenario = prompt,
-                            fallback = fallback
-                        )
-                        if (generated.category == seed.category) {
-                            generated.copy(
-                                questionType = seed.questionType,
-                                imageAsset = seed.imageAsset,
-                                isAiGenerated = (generated.question != fallback.question)
+                            val generated = questionProvider.getQuestion(
+                                scenario = prompt,
+                                fallback = fallback
                             )
-                        } else {
-                            fallback
+                            if (generated.category == seed.category) {
+                                generated.copy(
+                                    questionType = seed.questionType,
+                                    imageAsset = "",
+                                    isAiGenerated = (generated.question != fallback.question)
+                                )
+                            } else {
+                                fallback
+                            }
                         }
-                    }
+                    }.awaitAll()
 
                     val offlineQuestions = bankItems.map {
                         ScenarioQuizViewModel.toUiQuestion(it, isAiGenerated = false)
@@ -188,6 +191,16 @@ class QuizFragment : Fragment() {
 
                 if (_binding != null) {
                     renderEnvironmentalStatus(latestEnv)
+                    val aiCount = mergedQuestions.count { it.isAiGenerated }
+                    val bankCount = mergedQuestions.size - aiCount
+                    val statusToast = if (aiCount > 0) {
+                        "✓ Live AI active (${AiApiPreferences.DEFAULT_MODEL}): $aiCount AI + $bankCount Bank"
+                    } else {
+                        val reason = aiClient.lastError ?: "Offline fallback"
+                        "⚠️ AI unavailable ($reason) — loaded $bankCount offline Bank questions"
+                    }
+                    Toast.makeText(requireContext(), statusToast, Toast.LENGTH_LONG).show()
+
                     QuizSessionStore.sessionTitle = "AI Real-Time Weather Quiz"
                     QuizSessionStore.weatherSnapshot = "${latestEnv.weatherIcon} ${latestEnv.weatherCondition} • ${latestEnv.readingValue}"
                     QuizSessionStore.hazardFocus = EnvironmentRepository.hazardDisplayName(latestEnv.dominantHazardCategory)
