@@ -11,13 +11,14 @@ import androidx.lifecycle.lifecycleScope
 import com.um.climateready.core.database.AssetDataManager
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
-import com.um.climateready.core.util.AiApiPreferences
+import com.um.climateready.data.repository.AiQuizCacheRepository
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.QuizHistoryRepository
 import com.um.climateready.databinding.FragmentQuizBinding
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -36,6 +37,7 @@ class QuizFragment : Fragment() {
     private lateinit var quizHistoryRepository: QuizHistoryRepository
     private var currentEnvStatus: EnvironmentalStatus? = null
     private var selectedPracticeQuantity: Int = 5
+    private var cooldownTickerJob: Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -54,6 +56,7 @@ class QuizFragment : Fragment() {
         renderEnvironmentalStatus(environmentRepository.fetchEnvironmentalStatus())
         refreshLiveWeather()
         updateHistoryButtonLabel()
+        startCooldownTicker()
 
         binding.btnRefreshLiveWeather.setOnClickListener {
             refreshLiveWeather(showToast = true)
@@ -75,6 +78,7 @@ class QuizFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         updateHistoryButtonLabel()
+        updateCooldownStatusUi()
     }
 
     private fun setupCustomPracticeControls() {
@@ -128,6 +132,38 @@ class QuizFragment : Fragment() {
         return validation.isValid
     }
 
+    private fun startCooldownTicker() {
+        cooldownTickerJob?.cancel()
+        cooldownTickerJob = viewLifecycleOwner.lifecycleScope.launch {
+            while (isActive) {
+                updateCooldownStatusUi()
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun updateCooldownStatusUi() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val cached = AiQuizCacheRepository.getCachedBatch(ctx)
+        val remainingMs = AiQuizCacheRepository.getRemainingCooldownMillis(ctx)
+        when {
+            AiQuizCacheRepository.isCurrentlyGenerating() && remainingMs <= 0L -> {
+                b.tvAiCooldownStatus.text = "✨ Auto-generating 3 live AI questions for this hour..."
+            }
+            remainingMs > 0L && cached != null -> {
+                val themeLabel = EnvironmentRepository.hazardDisplayName(cached.hazardCategory)
+                val countdown = AiQuizCacheRepository.formatCooldownRemaining(remainingMs)
+                b.tvAiCooldownStatus.text =
+                    "⏱️ Next AI regeneration in $countdown • Reusing 3 $themeLabel AI + 5 fresh Bank"
+            }
+            else -> {
+                b.tvAiCooldownStatus.text =
+                    "✨ Ready to generate 3 live AI questions (1-hour cooldown applies)"
+            }
+        }
+    }
+
     private fun launchAiWeatherQuiz() {
         val bank = AssetDataManager.getInstance(requireContext()).scenarioQuestions
         if (bank.size < ScenarioQuizViewModel.AI_QUIZ_TOTAL) {
@@ -137,73 +173,64 @@ class QuizFragment : Fragment() {
 
         binding.btnStartAiQuiz.isEnabled = false
         val originalText = binding.btnStartAiQuiz.text
-        binding.btnStartAiQuiz.text = "Generating 3 AI + 5 Bank questions..."
-
-        val effectiveKey = AiApiPreferences.getEffectiveApiKey(requireContext())
-        val aiClient = AiQuestionClient(effectiveKey)
-        val questionProvider = QuizQuestionProvider { scenario ->
-            aiClient.generateQuestion(scenario, AiApiPreferences.DEFAULT_MODEL)
+        val isCooldownActive = AiQuizCacheRepository.getRemainingCooldownMillis(requireContext()) > 0L
+        binding.btnStartAiQuiz.text = if (isCooldownActive) {
+            "Preparing 3 cached AI + 5 fresh Bank..."
+        } else {
+            "Preparing 3 AI + 5 fresh Bank..."
         }
+
+        val usedSnapshot = QuizSessionStore.usedAiQuizBankIds.toSet()
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val (mergedQuestions, latestEnv) = withContext(Dispatchers.IO) {
-                    val env = environmentRepository.fetchLiveFromNetwork()
-                    val (aiSeeds, bankItems) = ScenarioQuizViewModel.selectAiQuizBankSplit(
+                val aiResult = AiQuizCacheRepository.getOrGenerateAiThree(requireContext())
+                val focusCategory = aiResult.hazardCategory
+                val freshBank = withContext(Dispatchers.Default) {
+                    ScenarioQuizViewModel.selectFreshBankQuestions(
                         bank = bank,
-                        dominantHazard = env.dominantHazardCategory
+                        focusCategory = focusCategory,
+                        recentlyUsedIds = usedSnapshot,
+                        count = ScenarioQuizViewModel.AI_BANK_COUNT
                     )
-
-                    val liveSummary = env.readingValue
-                    val liveHazard = env.dominantHazardCategory
-
-                    val aiQuestions = aiSeeds.map { seed ->
-                        async(Dispatchers.IO) {
-                            val fallback = ScenarioQuizViewModel.toUiQuestion(seed, isAiGenerated = false)
-                            val prompt =
-                                "Current UM / Petaling Jaya live weather: ${env.weatherCondition}, $liveSummary. " +
-                                    "12h prediction: ${env.forecastSummary}. " +
-                                    "STRICTLY use category=\"${seed.category}\" and a matching relatedLearningUnitId. " +
-                                    "Reference campus scenario: ${seed.scenario}"
-
-                            val generated = questionProvider.getQuestion(
-                                scenario = prompt,
-                                fallback = fallback
-                            )
-                            if (generated.category == seed.category) {
-                                generated.copy(
-                                    questionType = seed.questionType,
-                                    imageAsset = "",
-                                    isAiGenerated = (generated.question != fallback.question)
-                                )
-                            } else {
-                                fallback
-                            }
-                        }
-                    }.awaitAll()
-
-                    val offlineQuestions = bankItems.map {
-                        ScenarioQuizViewModel.toUiQuestion(it, isAiGenerated = false)
-                    }
-
-                    (aiQuestions + offlineQuestions) to env
                 }
 
+                // Reset wrap-around tracking for this category when all category items have been seen
+                if (freshBank.any { it.id in QuizSessionStore.usedAiQuizBankIds }) {
+                    val categoryIds = bank.filter { it.category == focusCategory }.map { it.id }.toSet()
+                    QuizSessionStore.usedAiQuizBankIds.removeAll(categoryIds)
+                }
+                QuizSessionStore.usedAiQuizBankIds.addAll(freshBank.map { it.id })
+
+                val offlineQuestions = freshBank.map {
+                    ScenarioQuizViewModel.toUiQuestion(it, isAiGenerated = false)
+                }
+                val mergedQuestions = aiResult.questions + offlineQuestions
+
                 if (_binding != null) {
-                    renderEnvironmentalStatus(latestEnv)
+                    updateCooldownStatusUi()
                     val aiCount = mergedQuestions.count { it.isAiGenerated }
                     val bankCount = mergedQuestions.size - aiCount
-                    val statusToast = if (aiCount > 0) {
-                        "✓ Live AI active (${AiApiPreferences.DEFAULT_MODEL}): $aiCount AI + $bankCount Bank"
-                    } else {
-                        val reason = aiClient.lastError ?: "Offline fallback"
-                        "⚠️ AI unavailable ($reason) — loaded $bankCount offline Bank questions"
+                    val statusToast = when {
+                        aiResult.fromCache -> {
+                            val remaining = AiQuizCacheRepository.formatCooldownRemaining(
+                                AiQuizCacheRepository.getRemainingCooldownMillis(requireContext())
+                            )
+                            "⏱️ Reusing this hour's $aiCount AI + $bankCount fresh Bank (regenerate in $remaining)"
+                        }
+                        aiResult.generatedNow -> {
+                            "✓ Live AI active: $aiCount AI + $bankCount fresh Bank (1-hour cooldown started)"
+                        }
+                        else -> {
+                            val reason = aiResult.failureReason ?: "Offline fallback"
+                            "⚠️ AI unavailable ($reason) — loaded $bankCount offline Bank questions"
+                        }
                     }
                     Toast.makeText(requireContext(), statusToast, Toast.LENGTH_LONG).show()
 
                     QuizSessionStore.sessionTitle = "AI Real-Time Weather Quiz"
-                    QuizSessionStore.weatherSnapshot = "${latestEnv.weatherIcon} ${latestEnv.weatherCondition} • ${latestEnv.readingValue}"
-                    QuizSessionStore.hazardFocus = EnvironmentRepository.hazardDisplayName(latestEnv.dominantHazardCategory)
+                    QuizSessionStore.weatherSnapshot = aiResult.weatherSnapshot
+                    QuizSessionStore.hazardFocus = EnvironmentRepository.hazardDisplayName(focusCategory)
                     QuizSessionStore.questions = mergedQuestions
 
                     startActivity(Intent(requireContext(), ScenarioQuizActivity::class.java))
@@ -312,6 +339,8 @@ class QuizFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        cooldownTickerJob?.cancel()
+        cooldownTickerJob = null
         super.onDestroyView()
         _binding = null
     }

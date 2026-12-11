@@ -226,6 +226,34 @@ class ScenarioQuizViewModel : ViewModel() {
             return aiSeeds to bankItems
         }
 
+        /**
+         * Selects [count] offline bank questions strictly matching [focusCategory] when available,
+         * prioritizing unseen IDs outside [recentlyUsedIds]. When unseen matching questions run out,
+         * wraps around within [focusCategory] first so all questions continue following the focus theme.
+         */
+        fun selectFreshBankQuestions(
+            bank: List<ScenarioQuestion>,
+            focusCategory: String,
+            recentlyUsedIds: Set<String>,
+            count: Int = AI_BANK_COUNT
+        ): List<ScenarioQuestion> {
+            val matching = bank.filter { it.category == focusCategory }
+            val unseenMatching = matching.filter { it.id !in recentlyUsedIds }.shuffled()
+            val seenMatching = matching.filter { it.id in recentlyUsedIds }.shuffled()
+            val selectedMatching = (unseenMatching + seenMatching).take(count)
+
+            if (selectedMatching.size >= count) {
+                return selectedMatching
+            }
+
+            val pickedIds = selectedMatching.map { it.id }.toSet()
+            val remainingNeed = count - selectedMatching.size
+            val otherPool = bank.filter { it.category != focusCategory && it.id !in pickedIds }
+            val unseenOther = otherPool.filter { it.id !in recentlyUsedIds }.shuffled()
+            val seenOther = otherPool.filter { it.id in recentlyUsedIds }.shuffled()
+            return selectedMatching + (unseenOther + seenOther).take(remainingNeed)
+        }
+
         fun toUiQuestion(source: ScenarioQuestion, isAiGenerated: Boolean = false): QuizUiQuestion {
             return QuizUiQuestion(
                 question = source.scenario,

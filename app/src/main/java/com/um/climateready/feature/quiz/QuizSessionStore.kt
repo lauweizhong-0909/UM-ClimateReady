@@ -9,4 +9,5 @@ object QuizSessionStore {
     var weatherSnapshot: String = ""
     var hazardFocus: String = ""
     var questions: List<QuizUiQuestion> = emptyList()
+    val usedAiQuizBankIds = mutableSetOf<String>()
 }
