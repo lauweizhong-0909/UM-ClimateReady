@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="120dp"
+    android:viewportWidth="200"
+    android:viewportHeight="120">
+    <path android:fillColor="#ECEFF1" android:pathData="M0,0h200v120h-200z" />
+    <!-- Pavement & culvert -->
+    <path android:fillColor="#607D8B" android:pathData="M0,62h200v58h-200z" />
+    <!-- Drain grating -->
+    <path android:fillColor="#263238" android:pathData="M62,74h76v32h-76z" />
+    <path android:strokeColor="#90A4AE" android:strokeWidth="3" android:pathData="M74,76v28 M88,76v28 M102,76v28 M116,76v28 M130,76v28" />
+    <!-- Swirling vortex water -->
+    <path android:strokeColor="#0288D1" android:strokeWidth="4" android:pathData="M35,88 Q60,72 95,88 T165,86" />
+    <!-- Red prohibition circle (No Wading Near Drain) -->
+    <path android:fillColor="#FFEBEE" android:strokeColor="#C62828" android:strokeWidth="4" android:pathData="M100,12 A22,22 0 1,1 99.9,12 Z" />
+    <path android:strokeColor="#C62828" android:strokeWidth="4" android:pathData="M86,20 L114,48" />
+</vector>

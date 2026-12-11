@@ -30,6 +30,10 @@
         <activity
             android:name=".feature.quiz.QuizHistoryActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".feature.quiz.ScenarioQuizActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

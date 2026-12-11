@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="120dp"
+    android:viewportWidth="200"
+    android:viewportHeight="120">
+    <path android:fillColor="#FFF8E1" android:pathData="M0,0h200v120h-200z" />
+    <!-- Bright sun -->
+    <path android:fillColor="#FF8F00" android:pathData="M44,34 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+    <path android:strokeColor="#FF8F00" android:strokeWidth="3" android:pathData="M44,8v6 M44,54v6 M18,34h6 M64,34h6 M26,16l4,4 M58,48l4,4 M62,16l-4,4 M30,48l-4,4" />
+    <!-- Shaded UM Covered Walkway -->
+    <path android:fillColor="#2E7D32" android:pathData="M86,44 L182,44 L176,54 L92,54 Z" />
+    <path android:strokeColor="#4E342E" android:strokeWidth="4" android:pathData="M100,54v46 M168,54v46" />
+    <!-- Ground / asphalt -->
+    <path android:fillColor="#78909C" android:pathData="M0,100h200v20h-200z" />
+    <!-- Shaded cool patch -->
+    <path android:fillColor="#A5D6A7" android:pathData="M94,100h80v10h-80z" />
+</vector>

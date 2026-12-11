@@ -59,4 +59,43 @@ class ScenarioQuizViewModelTest {
         assertEquals(0, vm.currentQuestionIndex)
         assertNull(vm.getCurrentQuestion())
     }
+
+    @Test
+    fun testCustomPracticeValidationRules() {
+        // 0 themes -> invalid
+        val noThemes = ScenarioQuizViewModel.validateCustomPractice(emptySet(), 5)
+        assertFalse(noThemes.isValid)
+
+        // themes > quantity -> invalid
+        val tooManyThemes = ScenarioQuizViewModel.validateCustomPractice(
+            setOf("HEAVY_RAIN", "EXTREME_HEAT"),
+            1
+        )
+        assertFalse(tooManyThemes.isValid)
+
+        // themes == quantity -> valid
+        val exactMatch = ScenarioQuizViewModel.validateCustomPractice(
+            setOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY"),
+            3
+        )
+        assertTrue(exactMatch.isValid)
+
+        // themes < quantity -> valid
+        val validLarge = ScenarioQuizViewModel.validateCustomPractice(
+            setOf("HEAVY_RAIN", "HAZE_AIR_QUALITY"),
+            8
+        )
+        assertTrue(validLarge.isValid)
+    }
+
+    @Test
+    fun testEightQuestionSessionConfiguration() {
+        val vm = ScenarioQuizViewModel()
+        vm.configureSession(8)
+        assertEquals(8, vm.totalQuestions)
+        for (i in 1..8) {
+            assertTrue(vm.addQuestion(sampleQuestion(i, "A")))
+        }
+        assertFalse(vm.addQuestion(sampleQuestion(9, "A")))
+    }
 }

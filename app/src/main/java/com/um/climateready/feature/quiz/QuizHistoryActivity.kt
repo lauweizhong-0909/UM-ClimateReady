@@ -76,9 +76,9 @@ class QuizHistoryActivity : AppCompatActivity() {
         }
 
         binding.tvHistoryEmpty.visibility = View.GONE
-        val bestScore = history.maxOf { it.score }
+        val bestPct = history.maxOf { if (it.totalQuestions > 0) (it.score * 100) / it.totalQuestions else 0 }
         binding.tvHistorySummaryTitle.text =
-            "Completed Quizzes: ${history.size} • Best Score: $bestScore / 3"
+            "Completed Quizzes: ${history.size} • Best Accuracy: $bestPct%"
 
         val density = resources.displayMetrics.density
         val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
@@ -121,7 +121,7 @@ class QuizHistoryActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
 
-            val (scoreTextRes, scoreBgRes) = scoreColors(entry.score)
+            val (scoreTextRes, scoreBgRes) = scoreColors(entry.score, entry.totalQuestions)
             val tvScorePill = TextView(this).apply {
                 text = "${entry.score} / ${entry.totalQuestions}"
                 setTextColor(ContextCompat.getColor(this@QuizHistoryActivity, scoreTextRes))
@@ -246,9 +246,12 @@ class QuizHistoryActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun scoreColors(score: Int): Pair<Int, Int> = when {
-        score >= 3 -> R.color.score_green to R.color.score_green_container
-        score == 2 -> R.color.score_yellow to R.color.score_yellow_container
-        else -> R.color.score_red to R.color.score_red_container
+    private fun scoreColors(score: Int, total: Int = 3): Pair<Int, Int> {
+        val pct = if (total > 0) (score * 100) / total else 0
+        return when {
+            pct >= 75 -> R.color.score_green to R.color.score_green_container
+            pct >= 50 -> R.color.score_yellow to R.color.score_yellow_container
+            else -> R.color.score_red to R.color.score_red_container
+        }
     }
 }
