@@ -1,6 +1,7 @@
 
 package com.um.climateready.feature.quiz
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,11 +10,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.BuildConfig
 import com.um.climateready.R
 import com.um.climateready.core.database.AssetDataManager
@@ -22,7 +24,9 @@ import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.QuizHistoryEntry
 import com.um.climateready.data.repository.QuizHistoryRepository
+import com.um.climateready.databinding.BottomSheetQuizReviewBinding
 import com.um.climateready.databinding.FragmentQuizBinding
+import com.um.climateready.databinding.ItemQuizReviewCardBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -498,38 +502,82 @@ class QuizFragment : Fragment() {
     }
 
     private fun showHistoryReviewDialog(entry: QuizHistoryEntry) {
+        val ctx = requireContext()
+        val dialog = BottomSheetDialog(ctx)
+        val sheetBinding = BottomSheetQuizReviewBinding.inflate(layoutInflater)
         val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-        val body = buildString {
-            append("Score: ${entry.score} / ${entry.totalQuestions}\n")
-            append("Focus: ${entry.hazardFocus}\n")
-            append("Weather: ${entry.weatherSnapshot}\n")
-            append("Completed: ${dateFormat.format(Date(entry.completedAt))}\n\n")
 
-            if (entry.questions.isEmpty()) {
-                append("Question details were not recorded for this round.")
+        val (scoreTextRes, scoreBgRes) = when {
+            entry.score >= 3 -> R.color.score_green to R.color.score_green_container
+            entry.score == 2 -> R.color.score_yellow to R.color.score_yellow_container
+            else -> R.color.score_red to R.color.score_red_container
+        }
+        sheetBinding.tvReviewScorePill.text = "Score: ${entry.score} / ${entry.totalQuestions}"
+        sheetBinding.tvReviewScorePill.setTextColor(ContextCompat.getColor(ctx, scoreTextRes))
+        ViewCompat.setBackgroundTintList(
+            sheetBinding.tvReviewScorePill,
+            ColorStateList.valueOf(ContextCompat.getColor(ctx, scoreBgRes))
+        )
+
+        sheetBinding.tvReviewFocus.text = "Focus: ${entry.hazardFocus}"
+        sheetBinding.tvReviewWeather.text = entry.weatherSnapshot
+        sheetBinding.tvReviewTimestamp.text = "Completed: ${dateFormat.format(Date(entry.completedAt))}"
+
+        sheetBinding.containerReviewQuestions.removeAllViews()
+        entry.questions.forEachIndexed { idx, q ->
+            val cardBinding = ItemQuizReviewCardBinding.inflate(
+                layoutInflater,
+                sheetBinding.containerReviewQuestions,
+                false
+            )
+            cardBinding.tvReviewQuestionNum.text = "Question ${idx + 1}"
+            cardBinding.tvReviewQuestionText.text = q.question
+
+            val (statusLabel, statusTextRes, statusBgRes) = if (q.isCorrect) {
+                Triple("✓ Correct", R.color.score_green, R.color.score_green_container)
             } else {
-                entry.questions.forEachIndexed { idx, q ->
-                    val mark = if (q.isCorrect) "✅ Correct" else "❌ Incorrect"
-                    append("Q${idx + 1}. ${q.question}\n")
-                    append("Your answer: ${q.selectedAnswer}. ${q.selectedOptionText} ($mark)\n")
-                    if (!q.isCorrect) {
-                        append("Correct answer: ${q.correctAnswer}. ${q.correctOptionText}\n")
-                    }
-                    if (q.explanation.isNotBlank()) {
-                        append("Explanation: ${q.explanation}\n")
-                    }
-                    if (idx < entry.questions.lastIndex) {
-                        append("\n────────────────────\n\n")
-                    }
-                }
+                Triple("✕ Incorrect", R.color.score_red, R.color.score_red_container)
             }
+            cardBinding.tvReviewStatusBadge.text = statusLabel
+            cardBinding.tvReviewStatusBadge.setTextColor(ContextCompat.getColor(ctx, statusTextRes))
+            ViewCompat.setBackgroundTintList(
+                cardBinding.tvReviewStatusBadge,
+                ColorStateList.valueOf(ContextCompat.getColor(ctx, statusBgRes))
+            )
+
+            cardBinding.tvYourAnswerLabel.setTextColor(ContextCompat.getColor(ctx, statusTextRes))
+            cardBinding.tvYourAnswerText.text = "${q.selectedAnswer}. ${q.selectedOptionText}"
+            ViewCompat.setBackgroundTintList(
+                cardBinding.boxYourAnswer,
+                ColorStateList.valueOf(ContextCompat.getColor(ctx, statusBgRes))
+            )
+
+            if (!q.isCorrect) {
+                cardBinding.boxCorrectAnswer.visibility = View.VISIBLE
+                cardBinding.tvCorrectAnswerText.text = "${q.correctAnswer}. ${q.correctOptionText}"
+                ViewCompat.setBackgroundTintList(
+                    cardBinding.boxCorrectAnswer,
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.score_green_container))
+                )
+            } else {
+                cardBinding.boxCorrectAnswer.visibility = View.GONE
+            }
+
+            if (q.explanation.isNotBlank()) {
+                cardBinding.tvReviewExplanationLabel.visibility = View.VISIBLE
+                cardBinding.tvReviewExplanation.visibility = View.VISIBLE
+                cardBinding.tvReviewExplanation.text = q.explanation
+            } else {
+                cardBinding.tvReviewExplanationLabel.visibility = View.GONE
+                cardBinding.tvReviewExplanation.visibility = View.GONE
+            }
+
+            sheetBinding.containerReviewQuestions.addView(cardBinding.root)
         }
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Quiz Review (${entry.score}/${entry.totalQuestions})")
-            .setMessage(body)
-            .setPositiveButton("Close", null)
-            .show()
+        sheetBinding.btnCloseReview.setOnClickListener { dialog.dismiss() }
+        dialog.setContentView(sheetBinding.root)
+        dialog.show()
     }
 
     override fun onDestroyView() {
