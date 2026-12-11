@@ -1,6 +1,8 @@
 package com.um.climateready
 
+import com.um.climateready.feature.explorer.EarthRegionsData
 import com.um.climateready.feature.explorer.ExplorerScenarios
+import com.um.climateready.feature.explorer.RegionGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,5 +67,27 @@ class ExplorerScenariosTest {
         assertTrue(d15.riskLevel < d20.riskLevel && d20.riskLevel < d30.riskLevel)
         assertTrue(d15.impacts.first().severityPercent < d20.impacts.first().severityPercent)
         assertTrue(d20.impacts.first().severityPercent < d30.impacts.first().severityPercent)
+    }
+
+    @Test
+    fun `earth cube covers UM, Malaysia, 7 continents, and 5 oceans with all 6 impact dimensions`() {
+        assertEquals(2, EarthRegionsData.byGroup(RegionGroup.LOCAL).size)
+        assertEquals(7, EarthRegionsData.byGroup(RegionGroup.CONTINENTS).size)
+        assertEquals(5, EarthRegionsData.byGroup(RegionGroup.OCEANS).size)
+        assertEquals(14, EarthRegionsData.allRegions.size)
+
+        val ids = EarthRegionsData.allRegions.map { it.id }.toSet()
+        assertEquals(14, ids.size)
+        assertTrue("um" in ids && "malaysia" in ids)
+
+        EarthRegionsData.allRegions.forEach { region ->
+            assertTrue("${region.id} face index out of 0..5", region.cubeFaceIndex in 0..5)
+            assertTrue("${region.id} missing temperature impact", region.temperatureImpact.isNotBlank())
+            assertTrue("${region.id} missing weather impact", region.weatherImpact.isNotBlank())
+            assertTrue("${region.id} missing animal impact", region.animalImpact.isNotBlank())
+            assertTrue("${region.id} missing plant impact", region.plantImpact.isNotBlank())
+            assertTrue("${region.id} missing human impact", region.humanImpact.isNotBlank())
+            assertTrue("${region.id} missing adaptation action", region.adaptationAction.isNotBlank())
+        }
     }
 }
