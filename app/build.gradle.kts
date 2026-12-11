@@ -1,7 +1,19 @@
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
 }
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
 
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use {
+        localProperties.load(it)
+    }
+}
+
+val aiApiKey = (localProperties.getProperty("AI_API_KEY")
+    ?: project.findProperty("AI_API_KEY")?.toString()
+    ?: "").trim()
 android {
     namespace = "com.um.climateready"
     compileSdk {
@@ -14,8 +26,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "AI_API_KEY", "\"${project.findProperty("AI_API_KEY") ?: ""}\"")
-
+        buildConfigField("String", "AI_API_KEY", "\"$aiApiKey\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
