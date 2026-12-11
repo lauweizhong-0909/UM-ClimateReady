@@ -211,12 +211,33 @@ class ScenarioQuizViewModel : ViewModel() {
 
         /**
          * Splits 8 unique questions for Standard AI Quiz:
-         * ALL 3 AI seeds + ALL 5 Bank items strictly follow the active live dominantHazard focus theme.
+         * - When [dominantHazard] is a specific active hazard, all 3 AI seeds + 5 Bank items strictly follow it.
+         * - When conditions are normal ([dominantHazard] == "ALL" or blank), draws balanced seeds across all themes.
          */
         fun selectAiQuizBankSplit(
             bank: List<ScenarioQuestion>,
             dominantHazard: String
         ): Pair<List<ScenarioQuestion>, List<ScenarioQuestion>> {
+            if (dominantHazard.isBlank() || dominantHazard == "ALL") {
+                val themes = listOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY")
+                val aiSeeds = mutableListOf<ScenarioQuestion>()
+                val pickedIds = mutableSetOf<String>()
+                for (theme in themes) {
+                    val candidate = bank.filter { it.category == theme && it.id !in pickedIds }.shuffled().firstOrNull()
+                    if (candidate != null) {
+                        aiSeeds.add(candidate)
+                        pickedIds.add(candidate.id)
+                    }
+                }
+                if (aiSeeds.size < AI_GENERATED_COUNT) {
+                    val extra = bank.filter { it.id !in pickedIds }.shuffled().take(AI_GENERATED_COUNT - aiSeeds.size)
+                    aiSeeds.addAll(extra)
+                    pickedIds.addAll(extra.map { it.id })
+                }
+                val bankItems = bank.filter { it.id !in pickedIds }.shuffled().take(AI_BANK_COUNT)
+                return aiSeeds to bankItems
+            }
+
             val matching = bank.filter { it.category == dominantHazard }.shuffled()
             val fallbackOthers = bank.filter { it.category != dominantHazard }.shuffled()
             val orderedPool = matching + fallbackOthers
@@ -227,9 +248,8 @@ class ScenarioQuizViewModel : ViewModel() {
         }
 
         /**
-         * Selects [count] offline bank questions strictly matching [focusCategory] when available,
-         * prioritizing unseen IDs outside [recentlyUsedIds]. When unseen matching questions run out,
-         * wraps around within [focusCategory] first so all questions continue following the focus theme.
+         * Selects [count] offline bank questions strictly matching [focusCategory] when specific,
+         * or across all themes when [focusCategory] is "ALL"/blank, prioritizing unseen IDs.
          */
         fun selectFreshBankQuestions(
             bank: List<ScenarioQuestion>,
@@ -237,6 +257,12 @@ class ScenarioQuizViewModel : ViewModel() {
             recentlyUsedIds: Set<String>,
             count: Int = AI_BANK_COUNT
         ): List<ScenarioQuestion> {
+            if (focusCategory.isBlank() || focusCategory == "ALL") {
+                val unseen = bank.filter { it.id !in recentlyUsedIds }.shuffled()
+                val seen = bank.filter { it.id in recentlyUsedIds }.shuffled()
+                return (unseen + seen).take(count)
+            }
+
             val matching = bank.filter { it.category == focusCategory }
             val unseenMatching = matching.filter { it.id !in recentlyUsedIds }.shuffled()
             val seenMatching = matching.filter { it.id in recentlyUsedIds }.shuffled()

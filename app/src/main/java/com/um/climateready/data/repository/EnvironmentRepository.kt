@@ -156,6 +156,7 @@ class EnvironmentRepository(
         const val CATEGORY_HEAVY_RAIN = WeatherForecastParser.CATEGORY_HEAVY_RAIN
         const val CATEGORY_EXTREME_HEAT = WeatherForecastParser.CATEGORY_EXTREME_HEAT
         const val CATEGORY_HAZE = WeatherForecastParser.CATEGORY_HAZE
+        const val CATEGORY_ALL = WeatherForecastParser.CATEGORY_ALL
 
         fun buildWeatherUrl(lat: Double, lon: Double): String =
             WeatherApiClient.buildWeatherUrl(lat, lon)

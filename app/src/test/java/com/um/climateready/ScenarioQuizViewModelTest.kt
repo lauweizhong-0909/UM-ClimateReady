@@ -207,4 +207,40 @@ class ScenarioQuizViewModelTest {
         assertEquals("1m 05s", AiQuizCacheRepository.formatCooldownRemaining(65_000L))
         assertEquals("60m 00s", AiQuizCacheRepository.formatCooldownRemaining(3_600_000L))
     }
+
+    @Test
+    fun testNormalConditionsSelectAllThemesBalancedQuiz() {
+        val dummyOptions = listOf(
+            Option("A", "Opt A"),
+            Option("B", "Opt B"),
+            Option("C", "Opt C"),
+            Option("D", "Opt D")
+        )
+        val bank = listOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY").flatMap { cat ->
+            (1..10).map { idx ->
+                ScenarioQuestion(
+                    id = "${cat}_$idx",
+                    category = cat,
+                    categoryOrder = idx,
+                    isCampusSpecific = false,
+                    scenario = "Scenario $cat #$idx",
+                    options = dummyOptions,
+                    correctOptionId = "A",
+                    explanation = "Explanation $cat #$idx",
+                    relatedLearningUnitId = "RAIN_01"
+                )
+            }
+        }
+
+        val (aiSeeds, bankItems) = ScenarioQuizViewModel.selectAiQuizBankSplit(bank, "ALL")
+        assertEquals(3, aiSeeds.size)
+        assertEquals(5, bankItems.size)
+        assertEquals(setOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY"), aiSeeds.map { it.category }.toSet())
+
+        val freshRound1 = ScenarioQuizViewModel.selectFreshBankQuestions(bank, "ALL", emptySet(), count = 5)
+        assertEquals(5, freshRound1.size)
+        val freshRound2 = ScenarioQuizViewModel.selectFreshBankQuestions(bank, "ALL", freshRound1.map { it.id }.toSet(), count = 5)
+        assertEquals(5, freshRound2.size)
+        assertTrue(freshRound2.none { it.id in freshRound1.map { q -> q.id }.toSet() })
+    }
 }

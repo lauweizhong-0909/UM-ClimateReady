@@ -76,7 +76,11 @@ class QuizHubViewModel(application: Application) : AndroidViewModel(application)
         return when {
             AiQuizCacheRepository.isCurrentlyGenerating() && remainingMs <= 0L -> AiCooldownUiState.Generating
             remainingMs > 0L && cached != null -> AiCooldownUiState.Active(
-                themeLabel = EnvironmentRepository.hazardDisplayName(cached.hazardCategory),
+                themeLabel = if (cached.hazardCategory == EnvironmentRepository.CATEGORY_ALL) {
+                    "All Themes"
+                } else {
+                    EnvironmentRepository.hazardDisplayName(cached.hazardCategory)
+                },
                 countdownText = AiQuizCacheRepository.formatCooldownRemaining(remainingMs)
             )
             else -> AiCooldownUiState.Ready
@@ -107,8 +111,12 @@ class QuizHubViewModel(application: Application) : AndroidViewModel(application)
         }
 
         if (freshBank.any { it.id in QuizSessionStore.usedAiQuizBankIds }) {
-            val categoryIds = bank.filter { it.category == focusCategory }.map { it.id }.toSet()
-            QuizSessionStore.usedAiQuizBankIds.removeAll(categoryIds)
+            if (focusCategory == EnvironmentRepository.CATEGORY_ALL) {
+                QuizSessionStore.usedAiQuizBankIds.clear()
+            } else {
+                val categoryIds = bank.filter { it.category == focusCategory }.map { it.id }.toSet()
+                QuizSessionStore.usedAiQuizBankIds.removeAll(categoryIds)
+            }
         }
         QuizSessionStore.usedAiQuizBankIds.addAll(freshBank.map { it.id })
 
