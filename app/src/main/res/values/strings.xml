@@ -36,7 +36,7 @@
     <string name="home_btn_review_lessons">Review Completed Units</string>
     <string name="home_explore_section_title">Explore Campus Features</string>
     <string name="home_action_quiz_title">AI Scenario Quiz</string>
-    <string name="home_action_quiz_desc">Test disaster decision skills with live weather &amp; JPJ-style scenarios</string>
+    <string name="home_action_quiz_desc">Test disaster decision skills with live weather &amp; campus scenarios</string>
     <string name="home_action_explorer_title">Global Warming Explorer</string>
     <string name="home_action_explorer_desc">Simulate +1.5°C, +2.0°C and +3.0°C climate trajectories for Malaysia</string>
     <string name="home_action_resources_title">Emergency Resources &amp; Hotlines</string>
@@ -103,7 +103,7 @@
 
     <!-- Module 3: AI Scenario Quiz & Custom Practice -->
     <string name="quiz_hub_title">AI Scenario Quiz &amp; Practice</string>
-    <string name="quiz_hub_subtitle">Module 3 • JPJ Undang-Undang Style • No Timer</string>
+    <string name="quiz_hub_subtitle">Module 3 • Live Weather &amp; Campus Preparedness Scenarios</string>
     <string name="quiz_btn_refresh">Refresh</string>
     <string name="quiz_env_loading">⛅ Loading live campus weather…</string>
     <string name="quiz_temp_placeholder">Temp: --</string>
@@ -122,7 +122,7 @@
     <string name="quiz_forecast_loading">12h Prediction: Loading…</string>
     <string name="quiz_focus_format">Live Focus: %1$s</string>
     <string name="quiz_ai_card_title">🌧️ AI Real-Time Weather Quiz</string>
-    <string name="quiz_ai_card_desc">3 questions generated from live weather data + 5 classic JPJ-style scenarios (8 questions total, no timer, safe offline fallback).</string>
+    <string name="quiz_ai_card_desc">3 questions generated from live weather data + 5 classic campus scenarios (8 questions total, safe offline fallback).</string>
     <string name="quiz_ai_cooldown_checking">⏱️ Checking AI generation status…</string>
     <string name="quiz_ai_cooldown_generating">✨ Auto-generating 3 live AI questions for this hour…</string>
     <string name="quiz_ai_cooldown_active_format">⏱️ Next AI regeneration in %1$s • Reusing 3 %2$s AI + 5 fresh Bank</string>
@@ -131,7 +131,7 @@
     <string name="quiz_btn_preparing_cached">Preparing 3 cached AI + 5 fresh Bank…</string>
     <string name="quiz_btn_preparing_live">Preparing 3 AI + 5 fresh Bank…</string>
     <string name="quiz_practice_card_title">🎯 Custom Extra Practice</string>
-    <string name="quiz_practice_card_desc">Practice unlimited questions from the 60-item offline JPJ question bank. Instant loading, zero network latency.</string>
+    <string name="quiz_practice_card_desc">Practice unlimited questions from the 60-item offline question bank. Instant loading, zero network latency.</string>
     <string name="quiz_practice_qty_label">Question Quantity</string>
     <string name="quiz_practice_themes_label">Focus Themes (Select at least 1)</string>
     <string name="quiz_theme_rain">🌧️ Heavy Rain &amp; Flooding</string>
