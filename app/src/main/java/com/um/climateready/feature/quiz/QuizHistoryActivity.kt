@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
 import com.um.climateready.R
+import com.um.climateready.core.util.DisplayRefreshHelper
 import com.um.climateready.data.repository.QuizHistoryEntry
 import com.um.climateready.data.repository.QuizHistoryRepository
 import com.um.climateready.databinding.ActivityQuizHistoryBinding
@@ -34,6 +35,7 @@ class QuizHistoryActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityQuizHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        DisplayRefreshHelper.enableHighRefreshRate(this)
 
         val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES

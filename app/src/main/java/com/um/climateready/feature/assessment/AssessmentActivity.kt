@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
+import com.um.climateready.core.util.DisplayRefreshHelper
 import com.um.climateready.core.util.ScoringEngine
 import com.um.climateready.databinding.ActivityAssessmentBinding
 
@@ -30,6 +31,7 @@ class AssessmentActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAssessmentBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        DisplayRefreshHelper.enableHighRefreshRate(this)
 
         isMandatoryPre = intent.getBooleanExtra(EXTRA_MANDATORY_PRE, false)
         defaultNavIcon = binding.toolbarAssessment.navigationIcon
