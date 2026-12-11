@@ -6,14 +6,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.imageview.ShapeableImageView
 import com.um.climateready.R
 import com.um.climateready.core.model.KnowledgeCheck
 import com.um.climateready.core.model.LearningUnit
+import com.um.climateready.core.model.LessonVisual
 import com.um.climateready.core.util.LearningDataHelper
 import com.um.climateready.data.repository.LearningRepository
 import com.um.climateready.databinding.BottomSheetLessonDetailBinding
@@ -32,9 +37,6 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
 
     private var selectedOptionId: String? = null
-
-    /** Optional legacy callback retained for direct programmatic callers. */
-    var onDismissCallback: (() -> Unit)? = null
 
     companion object {
         const val REQUEST_KEY_LESSON_UPDATED = "request_key_lesson_updated"
@@ -62,6 +64,12 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, systemBars.bottom)
+            insets
+        }
+
         selectedOptionId = savedInstanceState?.getString(STATE_SELECTED_OPTION_ID)
 
         val unitId = arguments?.getString(ARG_UNIT_ID)
@@ -78,7 +86,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         }
 
         bindLessonContent(unit)
-        bindKnowledgeCheck(unit.knowledgeCheck)
+        bindKnowledgeCheck(unit.knowledgeCheck, unit.title)
         bindCompleteButton(unit, repository)
     }
 
@@ -95,10 +103,61 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
             tvDetailRealWorldExample.text = unit.realWorldExample
             tvDetailUmTip.text = unit.umStudentTip
             tvDetailTakeaway.text = unit.takeaway
+
+            bindVisualSlot(ivDetailHeroVisual, tvDetailHeroCaption, unit.unitVisual, unit.title)
+            bindVisualSlot(
+                ivSummaryVisual,
+                tvSummaryCaption,
+                unit.summaryVisual,
+                getString(R.string.learning_section_summary)
+            )
+            bindVisualSlot(
+                ivExampleVisual,
+                tvExampleCaption,
+                unit.exampleVisual,
+                getString(R.string.learning_section_example)
+            )
+            bindVisualSlot(
+                ivTipVisual,
+                tvTipCaption,
+                unit.tipVisual,
+                getString(R.string.learning_section_um_tip)
+            )
+            bindVisualSlot(
+                ivTakeawayVisual,
+                tvTakeawayCaption,
+                unit.takeawayVisual,
+                getString(R.string.learning_section_takeaway)
+            )
         }
     }
 
-    private fun bindKnowledgeCheck(kc: KnowledgeCheck?) {
+    private fun bindVisualSlot(
+        imageView: ShapeableImageView,
+        captionView: TextView,
+        visual: LessonVisual?,
+        sectionTitle: String
+    ) {
+        if (visual == null || visual.imageResName.isBlank()) {
+            imageView.visibility = View.GONE
+            captionView.visibility = View.GONE
+            return
+        }
+
+        imageView.visibility = View.VISIBLE
+        imageView.setImageResource(LearningVisualMapper.resolveDrawableRes(visual.imageResName))
+        imageView.contentDescription = visual.altText.takeIf { it.isNotBlank() }
+            ?: getString(R.string.learning_cd_section_visual, sectionTitle)
+
+        if (visual.caption.isNotBlank()) {
+            captionView.visibility = View.VISIBLE
+            captionView.text = visual.caption
+        } else {
+            captionView.visibility = View.GONE
+        }
+    }
+
+    private fun bindKnowledgeCheck(kc: KnowledgeCheck?, unitTitle: String) {
         if (kc == null || kc.options.isEmpty()) {
             binding.cardKnowledgeCheck.visibility = View.GONE
             return
@@ -107,6 +166,12 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         binding.cardKnowledgeCheck.visibility = View.VISIBLE
         with(binding) {
             tvKcQuestion.text = kc.question
+            bindVisualSlot(
+                ivKcVisual,
+                tvKcCaption,
+                kc.visual,
+                "$unitTitle ${getString(R.string.learning_section_knowledge_check)}"
+            )
 
             val optionButtons = listOf(btnOptionA, btnOptionB, btnOptionC, btnOptionD)
             optionButtons.forEachIndexed { index, btn ->
@@ -125,10 +190,12 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
                 }
             }
 
-            // Restore prior answer state after screen rotation
+            // Restore prior answer state after screen rotation if the saved ID matches a valid option
             val restoredId = selectedOptionId
-            if (!restoredId.isNullOrBlank()) {
+            if (!restoredId.isNullOrBlank() && kc.options.any { it.id == restoredId }) {
                 onOptionSelected(restoredId, kc, optionButtons)
+            } else {
+                selectedOptionId = null
             }
         }
     }
@@ -201,7 +268,6 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
         parentFragmentManager.setFragmentResult(REQUEST_KEY_LESSON_UPDATED, Bundle.EMPTY)
-        onDismissCallback?.invoke()
     }
 
     override fun onDestroyView() {

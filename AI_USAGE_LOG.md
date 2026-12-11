@@ -22,7 +22,7 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 | **Role 2** | Module 1: Climate Awareness Assessment | Yip Zheng Xyun | 25006747 |
 | **Role 3** | Module 2: Climate Micro-Learning Curriculum | Tan Sze Yung | 25005884 |
 | **Role 4** | Module 3: AI Scenario Quiz & JSON Validation Pipeline | Lin Shaojie | 24040026 |
-| **Role 5** | Client API Adapters, Trigger Logic & Secure Key Config | [Team Member 5] | [Matric No.] |
+| **Role 5** | Client API Adapters, Trigger Logic & Secure Key Config | Loo Jiun Wei | 25006149 |
 | **Role 6** | Modules 4 & 5: Global Warming Explorer & UM Climate Directory | Hon Chi Fung | 25006047 |
 
 ---
@@ -276,6 +276,112 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 * **Human Verification, Testing & Modification:**
   - Synced `develop` with `origin/main` (including Role 3 PR #7 and PR #8).
   - Executed `./gradlew testDebugUnitTest` and `./gradlew assembleDebug`: all unit test suites passed and debug APK compiled cleanly.
+
+---
+
+### Log Entry #011: Week 9 System Testing, Release Hardening & NFR Verification — Module 2 Climate Micro-Learning
+* **Date:** 2026-12-05
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 9 release readiness, cross-module & configuration-change verification, layout/accessibility hardening, and expanded unit/instrumented test coverage for Module 2.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan I am the Micro-Learning (M2) Lead for UM-ClimateReady, working on our Week 9 deliverables.
+  [Audit DEVELOPMENT_PLAN_AI_GUIDE.md, README.md, AI_USAGE_LOG.md, M2 files, HomeFragment, MainActivity, and MicroLearningTest.kt; create Week 9 implementation plan covering remaining deliverables, regression/rotation/dark-mode verification, keepRules/rules.keep & code cleanup, expanded MicroLearningTest + instrumented tests, and README/AI_USAGE_LOG updates.]
+  ```
+  *(After plan approval, executed all 5 implementation and verification steps.)*
+* **AI Output Received:**
+  - `app/src/main/keepRules/rules.keep`: Added R8/ProGuard keep rules for `com.um.climateready.core.model.**` and Gson generic `TypeToken` signatures/annotations for release builds.
+  - `feature/learning/LessonDetailBottomSheet.kt`: Removed unused `onDismissCallback`, validated restored `selectedOptionId` against valid `KnowledgeCheck` options across rotation, and added edge-to-edge bottom system-bar inset padding.
+  - `res/layout/item_lesson_card.xml` & `res/layout/bottom_sheet_lesson_detail.xml`: Constrained category badge width against completion checkmark for narrow screens/large font scaling, adjusted unit badge sizing (`42dp`, `includeFontPadding="false"`), and added vertical padding/clipToPadding for multi-line options and bottom scroll clearance.
+  - `test/.../MicroLearningTest.kt`: Expanded from 18 to 25 JUnit unit tests covering `categoryOrder` uniqueness, Knowledge Check field/option invariants, `sanitizeDisplayText()` PDF-footer variants, partial `knowledgeCheck` JSON recovery, `applyCompletionState()` stale-ID reset, per-category counts, post-test re-lock boundaries, and case-insensitive deep-link deduplication.
+  - `androidTest/.../MicroLearningInstrumentedTest.kt`: Added instrumented tests verifying `LearningRepository` asset loading, `SharedPreferences` persistence, and `AssessmentRepository` Post-Test unlock synchronization.
+  - Updated `README.md` Module 2 summary line.
+* **Human Verification, Testing & Modification:**
+  - Verified cross-module contracts across `HomeFragment.kt`, `MainActivity.kt`, `AssessmentResultFragment.kt`, `ScoringEngine.kt`, `LearningRepository.kt`, and `AssetDataManager.kt` without modifying teammates' module logic.
+  - Executed `./gradlew.bat testDebugUnitTest --console=plain`: all 54 unit tests across 7 suites (`MicroLearningTest`: 25, `AiJsonValidatorTest`: 10, `ScoringEngineTest`: 8, `ResourceFilterTest`: 5, `AssetSeedDataTest`: 4, `ScenarioQuizViewModelTest`: 1, `ExampleUnitTest`: 1) passed with 0 failures and 0 skipped.
+  - Executed `./gradlew.bat lintDebug assembleDebug assembleRelease assembleDebugAndroidTest --console=plain`: `BUILD SUCCESSFUL` with R8 release minification (`minifyReleaseWithR8`), debug/release/androidTest APK packaging, and zero M2 lint errors.
+
+---
+
+### Log Entry #012: Week 10 Final Polish & Offline Visual Illustrations — Module 2 Climate Micro-Learning
+* **Date:** 2026-12-08
+* **Member / Role:** Tan Sze Yung (Role 3: Micro-Learning Lead — Module 2)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Complete Week 10 final demo/submission polish for Module 2 by adding relevant offline visual illustrations/photos (with accessibility `altText`, captions, dark-mode contrast, and source attributions) to all 12 Micro-Learning units and all 5 lesson sections (`Summary`, `Real-World Example`, `UM Student Tip`, `Knowledge Check`, `Key Takeaway`), verified with expanded JUnit/instrumented tests, lint, debug, and R8 release builds.
+* **Specific Prompts Inputted:**
+  ```text
+  /plan I am the Micro-Learning (M2) Lead for UM-ClimateReady, working on our Week 10 deliverables and adding relevant visual illustrations/photos to every part of our Micro-Learning units.
+  [Inspect DEVELOPMENT_PLAN_AI_GUIDE.md, README.md, AI_USAGE_LOG.md, m2_microlearning_units.json, LearningDataHelper, LearningRepository, LessonAdapter, LessonDetailBottomSheet, layouts, gradle/manifest; plan & implement visuals for every unit and lesson section, expand MicroLearningTest & MicroLearningInstrumentedTest, run testDebugUnitTest assembleDebug lintDebug, and update AI_USAGE_LOG.md.]
+  ```
+* **AI Output Received:**
+  - Bundled 72 optimized offline visual assets in `app/src/main/res/drawable-nodpi/` (34 resized Wikimedia Commons open-license photos/diagrams + 14 Malaysian/UM educational infographics + 12 Knowledge Check visual cue banners + 12 Key Takeaway banners) and fallback placeholder `res/drawable/ic_learning_placeholder.xml`.
+  - Updated `core/model/Models.kt` (`LessonVisual` data class and visual slots on `LearningUnit` & `KnowledgeCheck`), `core/util/LearningDataHelper.kt` (`sanitizeVisual`, `getVisualSlots`), and `assets/data/m2_microlearning_units.json` (added `unitVisual`, `summaryVisual`, `exampleVisual`, `tipVisual`, `knowledgeCheck.visual`, and `takeawayVisual` across all 12 units).
+  - Added `feature/learning/LearningVisualMapper.kt` mapping all 72 `imageResName` keys to `@DrawableRes` IDs at compile time (avoiding `Resources.getIdentifier()` lint warnings and supporting R8 resource shrinking).
+  - Updated `res/values/styles.xml`, `res/values/colors.xml`, `res/values-night/colors.xml`, `res/values/strings.xml`, `res/layout/item_lesson_card.xml`, `feature/learning/LessonAdapter.kt`, `res/layout/bottom_sheet_lesson_detail.xml`, and `feature/learning/LessonDetailBottomSheet.kt` (`bindVisualSlot` shared helper with `centerCrop`, rounded corners, dark-mode borders, captions, and `contentDescription`).
+  - Expanded `test/.../MicroLearningTest.kt` (28 unit tests) and `androidTest/.../MicroLearningInstrumentedTest.kt` (4 instrumented tests verifying drawable loading and layout binding across all 12 units).
+* **External Image Source Attributions (Wikimedia Commons — All Open-License):**
+  - `img_rain_01_unit`: *File:Kuala Lumpur, Malaysia, Tropical thunderstorm.jpg* by Vyacheslav Argenberg (CC BY 4.0)
+  - `img_rain_01_summary`: *File:Cumulonimbus cloud over Africa.jpg* by NASA (Public Domain)
+  - `img_rain_01_example`: *File:December 2021 Malaysian floods in Klang.jpg* by AiMediaMY (CC BY 3.0)
+  - `img_rain_01_tip`: *File:Kuala Lumpur, Malaysia, Tropical rain in KLCC.jpg* by Vyacheslav Argenberg (CC BY 4.0)
+  - `img_rain_02_unit`: *File:Flooding-Kuala-Lumpur-20070217-006.jpg* by Gary Houston (CC0)
+  - `img_rain_02_summary`: *File:Rain Down The Drain.jpg* by Ellin Beltz (CC BY-SA 3.0)
+  - `img_rain_02_example`: *File:Curb gutter storm drain.JPG* by Robert Lawton (CC BY-SA 2.5)
+  - `img_rain_02_tip`: *File:Universiti Malaya KL gate.jpg* by \*angys\* (CC BY-SA 4.0)
+  - `img_rain_03_unit`: *File:FEMA - 43200 - Sandbags deployed in North Dakota.jpg* by Michael Rieger (Public Domain)
+  - `img_rain_03_example`: *File:Sandbags in front of Jung Hotel, New Orleans, 27 October 2020 01.jpg* by Infrogmation of New Orleans (CC BY-SA 4.0)
+  - `img_rain_03_tip`: *File:Faculty of Arts and Social Sciences of University of Malaya.jpg* by Zhou Guanhuai (CC BY-SA 4.0)
+  - `img_rain_04_unit`: *File:Flood Water on Main road.jpg* by Sripathroy (CC0)
+  - `img_rain_04_example`: *File:When Flooded Turn Around, Don't Drown Sign USA.png* by StickyChannel92 (Public Domain)
+  - `img_rain_04_tip`: *File:Hadapan Akademi Pengajian Islam Universiti Malaya.jpg* by PeaceSeekers (CC BY 4.0)
+  - `img_heat_01_unit`: *File:University of Malaya City View.jpg* by Chaoyang Sunrise (CC BY-SA 4.0)
+  - `img_heat_01_tip`: *File:A woman shields herself from the sun with an umbrella during a heatwave in Hong Kong.jpg* by Hong Kong Free Press (CC BY 4.0)
+  - `img_heat_02_unit`: *File:Heat-symptoms-2022-final.png* by National Weather Service / CDC / NIOSH (Public Domain)
+  - `img_heat_02_summary`: *File:HeatIllnessRisk.svg* by Martinvl (CC BY-SA 4.0)
+  - `img_heat_02_tip`: *File:Universiti Malaya sign 2024.jpg* by PeaceSeekers (CC BY 4.0)
+  - `img_heat_03_unit`: *File:Plastic Water Bottle.jpg* by Kykywinks (CC BY-SA 4.0)
+  - `img_heat_03_tip`: *File:Kuala Lumpur Malaysia National-Library-of-Malaysia-01.jpg* by CEphoto, Uwe Aranas (CC BY-SA 3.0)
+  - `img_heat_04_unit`: *File:Urban heat island.svg* by TheNewPhobia (Public Domain)
+  - `img_heat_04_example`: *File:Path near Beaver Lake in Mount Royal Park.JPG* by Kevstan (CC BY-SA 3.0)
+  - `img_heat_04_tip`: *File:Overhead covered walkway.jpg* by Downtowngal (CC BY-SA 3.0)
+  - `img_haze_01_unit`: *File:Haze in Kuala Lumpur.jpg* by servus / Wikimedia Commons (CC BY-SA 2.0)
+  - `img_haze_01_summary`: *File:PM2.5 size.jpg* by U.S. EPA OAQPS (Public Domain)
+  - `img_haze_01_example`: *File:Fires and Smoke in Sumatra (14651).jpg* by Jesse Allen / NASA Earth Observatory (Public Domain)
+  - `img_haze_02_unit`: *File:HazeAmpangKualaLumpur.JPG* via Wikimedia Commons (CC BY-SA 3.0)
+  - `img_haze_02_example`: *File:Satellite image of 2013 Southeast Asian haze - 20130619.jpg* by Jeff Schmaltz / NASA Earth Observatory (Public Domain)
+  - `img_haze_03_unit`: *File:Alveoli.svg* by helix84 (CC BY 2.5)
+  - `img_haze_03_example`: *File:An Asthma patient taking medication using an inhaler.png* by myUpchar (CC BY-SA 4.0)
+  - `img_haze_04_unit`: *File:3M 9132 N95 Mask.jpg* by ASHillocks (CC BY-SA 4.0)
+  - `img_haze_04_summary`: *File:FFP and Surgical Face masks used during Coronavirus pandemic COVID-19.jpg* by NurseTogether (CC BY 4.0)
+  - `img_haze_04_example`: *File:HEPA Filter diagram en.svg* by LadyofHats (Public Domain)
+* **Human Verification, Testing & Modification:**
+  - Visually inspected downloaded Wikimedia photos and custom-rendered diagrams for clarity, Malaysian/UM relevance, degree-symbol typography, and zero text clipping.
+  - Verified no files in `feature/assessment`, `feature/explorer`, `feature/quiz`, or `feature/resources` were altered.
+  - Executed `./gradlew.bat testDebugUnitTest assembleDebug lintDebug --console=plain`: `BUILD SUCCESSFUL` with all 57 unit tests passing across 7 suites (`MicroLearningTest`: 28/28, `AiJsonValidatorTest`: 10/10, `ScoringEngineTest`: 8/8, `ResourceFilterTest`: 5/5, `AssetSeedDataTest`: 4/4, `ScenarioQuizViewModelTest`: 1/1, `ExampleUnitTest`: 1/1; 0 failures, 0 skipped) and 0 lint errors/warnings on Module 2 layouts, Kotlin sources, or drawables.
+  - Executed `./gradlew.bat assembleDebugAndroidTest assembleRelease --console=plain`: `BUILD SUCCESSFUL` including `minifyReleaseWithR8` and `convertShrunkResourcesToBinaryRelease`.
+
+---
+
+### Log Entry #013: Week 9 Cross-Module Integration, Conflict Resolution & Full System Verification
+* **Date:** 2026-12-11
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Shell Lead — Integration)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Consolidate all pending team feature branches (`feature/role6-explorer-resources`, `feature/role3-microlearning-module`, and `feature/role4-ai-quiz-pipeline`) into `main`, resolve build/manifest merge conflicts between Role 4 and Role 5, add missing unit tests for Role 5's environmental status and AI client guard, sync `develop` with `main`, and verify the unified build and unit test suite.
+* **Specific Prompts Inputted:**
+  ```text
+  track each person task
+  u solve all for them
+  ```
+* **AI Output Received:**
+  - Merged `origin/feature/role6-explorer-resources` (Week 8–9 Explorer impact matrix, rotation state, landscape directory polish, `ExplorerScenariosTest`, expanded `ResourceFilterTest`), `origin/feature/role3-microlearning-module` (Week 10 offline visual illustrations and tests), and `origin/feature/role4-ai-quiz-pipeline` (async AI quiz client, strict JSON validation, balanced category selection, `QuizQuestionProviderTest`) into `main`.
+  - Resolved merge conflicts in `app/build.gradle.kts` (supporting `AI_API_KEY` from both `local.properties` and Gradle properties) and `app/src/main/AndroidManifest.xml` (deduplicated `INTERNET` permission).
+  - Removed unused `FormBody` import and commented stub code from `feature/quiz/AiQuestionClient.kt`.
+  - Added `app/src/test/java/com/um/climateready/EnvironmentAndAiClientTest.kt` (4 unit tests verifying `DataSourceStatus` badges, `EnvironmentalStatus` station attribution/fallback messages, and `AiQuestionClient` blank-key guard).
+* **Human Verification, Testing & Modification:**
+  - Verified rotation state retention in `QuizFragment.kt` and environmental status banner binding in `HomeFragment.kt` after merging all branches.
+  - Executed `./gradlew.bat testDebugUnitTest assembleDebug --console=plain`: `BUILD SUCCESSFUL` with all **88 unit tests passing across 10 suites** (`MicroLearningTest`: 28/28, `AiJsonValidatorTest`: 21/21, `ResourceFilterTest`: 10/10, `ScoringEngineTest`: 8/8, `QuizQuestionProviderTest`: 7/7, `AssetSeedDataTest`: 4/4, `EnvironmentAndAiClientTest`: 4/4, `ExplorerScenariosTest`: 4/4, `ScenarioQuizViewModelTest`: 1/1, `ExampleUnitTest`: 1/1; 0 failures, 0 errors, 0 skipped).
+  - Synced `develop` with `main` so all 6 roles share a single verified integration baseline.
 
 ---
 

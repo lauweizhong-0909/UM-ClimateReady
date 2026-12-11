@@ -23,7 +23,7 @@ Aligned with **United Nations Sustainable Development Goal 13 (Climate Action - 
 ## 📱 Five Core Modules
 
 1. **Module 1 --- Climate Awareness Assessment:** 9-MCQ diagnostic pre/post test with deterministic scoring (0–9) and color-coded recommendations.
-2. **Module 2 --- Climate Micro-Learning:** 12 offline units (Heavy Rain, Extreme Heat, Haze) with real-world Malaysian context and CCNA-style instant verification.
+2. **Module 2 --- Climate Micro-Learning:** 12 offline units (Heavy Rain, Extreme Heat, Haze) with real-world Malaysian context, UM student action tips, CCNA-style instant verification, persistent progress sync (Home Dashboard & Post-Assessment unlock), and Assessment deep-linking.
 3. **Module 3 --- AI Scenario Quiz:** Dynamic 3-scenario decision challenges with strict 8s timeout, JSON schema validation, and instant fallback to 60-question seed pool.
 4. **Module 4 --- Global Warming Explorer:** 6-step greenhouse effect walkthrough and IPCC-sourced +1.5°C, +2°C, +3°C scenario comparison matrix.
 5. **Module 5 --- UM Climate Resources:** Verified directory of 12 campus emergency contacts (BKU, JPPHB, PKU UM, UMSDC) and national portals (APIMS, MET Malaysia).
