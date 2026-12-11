@@ -7,6 +7,9 @@ import com.google.gson.reflect.TypeToken
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.core.model.HourlyWeatherForecast
+import com.um.climateready.core.notification.WeatherAlertEvaluator
+import com.um.climateready.core.notification.WeatherAlertSnapshot
+import com.um.climateready.core.util.DeviceLocationProvider
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -36,12 +39,13 @@ class EnvironmentRepository(context: Context) {
     fun fetchEnvironmentalStatus(): EnvironmentalStatus {
         return getCachedStatus() ?: run {
             val defaultForecast = buildDefaultForecast()
+            val savedArea = DeviceLocationProvider.getSavedOrDefaultLocation(appContext)
             EnvironmentalStatus(
                 category = CATEGORY_HEAVY_RAIN,
                 readingValue = "31.0°C • Humidity 78% • Rain 0.0 mm • PM2.5 18 µg/m³",
                 unit = "°C",
                 statusBadge = DataSourceStatus.CACHED,
-                locationLabel = LOCATION_LABEL,
+                locationLabel = savedArea.areaLabel,
                 timestamp = System.currentTimeMillis(),
                 temperatureC = 31.0,
                 humidityPercent = 78,
@@ -58,13 +62,14 @@ class EnvironmentRepository(context: Context) {
     }
 
     /**
-     * Fetches live Petaling Jaya / UM weather, hourly temperature/weather predictions,
-     * and PM2.5 air quality from Open-Meteo.
+     * Fetches live weather, hourly temperature/weather predictions, and PM2.5 air quality
+     * for the phone's current detected area (falling back to UM / Petaling Jaya if unavailable).
      * Must be called on a background thread (e.g., Dispatchers.IO).
      */
     fun fetchLiveFromNetwork(): EnvironmentalStatus {
         return try {
-            val weatherJson = fetchJson(OPEN_METEO_WEATHER_URL)
+            val areaLocation = DeviceLocationProvider.resolveCurrentOrSavedLocation(appContext)
+            val weatherJson = fetchJson(buildWeatherUrl(areaLocation.latitude, areaLocation.longitude))
                 ?: return fallbackStatus()
             val currentWeather = weatherJson.getJSONObject("current")
             val tempC = currentWeather.optDouble("temperature_2m", 31.0)
@@ -80,7 +85,7 @@ class EnvironmentRepository(context: Context) {
             ).ifEmpty { buildDefaultForecast() }
 
             val pm25 = try {
-                val aqJson = fetchJson(OPEN_METEO_AIR_QUALITY_URL)
+                val aqJson = fetchJson(buildAirQualityUrl(areaLocation.latitude, areaLocation.longitude))
                 aqJson?.optJSONObject("current")?.optDouble("pm2_5", Double.NaN)
                     ?.takeIf { !it.isNaN() }
             } catch (_: Exception) {
@@ -105,7 +110,7 @@ class EnvironmentRepository(context: Context) {
                 readingValue = summary,
                 unit = "°C",
                 statusBadge = DataSourceStatus.LIVE,
-                locationLabel = LOCATION_LABEL,
+                locationLabel = areaLocation.areaLabel,
                 timestamp = System.currentTimeMillis(),
                 temperatureC = tempC,
                 humidityPercent = humidity,
@@ -125,6 +130,32 @@ class EnvironmentRepository(context: Context) {
         }
     }
 
+    /**
+     * Fetches current conditions, next-hour precipitation outlook, and today's aggregate weather
+     * for background alert evaluation at the user's detected area.
+     */
+    fun fetchWeatherNotificationSnapshot(): WeatherAlertSnapshot? {
+        return try {
+            val areaLocation = DeviceLocationProvider.resolveCurrentOrSavedLocation(appContext)
+            val weatherJson = fetchJson(buildWeatherUrl(areaLocation.latitude, areaLocation.longitude))
+                ?: return null
+            val pm25 = try {
+                val aqJson = fetchJson(buildAirQualityUrl(areaLocation.latitude, areaLocation.longitude))
+                aqJson?.optJSONObject("current")?.optDouble("pm2_5", Double.NaN)
+                    ?.takeIf { !it.isNaN() }
+            } catch (_: Exception) {
+                null
+            }
+            parseWeatherAlertSnapshot(
+                areaLabel = areaLocation.areaLabel,
+                weatherJson = weatherJson,
+                pm25 = pm25
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun fetchJson(url: String): JSONObject? {
         val request = Request.Builder().url(url).get().build()
         client.newCall(request).execute().use { response ->
@@ -137,12 +168,13 @@ class EnvironmentRepository(context: Context) {
     private fun fallbackStatus(): EnvironmentalStatus {
         return getCachedStatus() ?: run {
             val defaultForecast = buildDefaultForecast()
+            val savedArea = DeviceLocationProvider.getSavedOrDefaultLocation(appContext)
             EnvironmentalStatus(
                 category = CATEGORY_HEAVY_RAIN,
                 readingValue = "Environmental monitoring currently unavailable",
                 unit = "",
                 statusBadge = DataSourceStatus.UNAVAILABLE,
-                locationLabel = LOCATION_LABEL,
+                locationLabel = savedArea.areaLabel,
                 timestamp = System.currentTimeMillis(),
                 alertMessage = "Offline mode - unable to fetch live data.",
                 dominantHazardCategory = CATEGORY_HEAVY_RAIN,
@@ -234,16 +266,136 @@ class EnvironmentRepository(context: Context) {
         const val CATEGORY_EXTREME_HEAT = "EXTREME_HEAT"
         const val CATEGORY_HAZE = "HAZE_AIR_QUALITY"
 
-        private const val LOCATION_LABEL = "Petaling Jaya Station"
+        private const val LOCATION_LABEL = DeviceLocationProvider.DEFAULT_AREA
 
-        // Universiti Malaya / Petaling Jaya coordinates (3.1209° N, 101.6538° E)
-        private const val OPEN_METEO_WEATHER_URL =
-            "https://api.open-meteo.com/v1/forecast?latitude=3.1209&longitude=101.6538" +
+        fun buildWeatherUrl(lat: Double, lon: Double): String = String.format(
+            Locale.US,
+            "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
                 "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code" +
-                "&hourly=temperature_2m,precipitation_probability,weather_code" +
-                "&forecast_days=2&timezone=Asia%2FKuala_Lumpur"
-        private const val OPEN_METEO_AIR_QUALITY_URL =
-            "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=3.1209&longitude=101.6538&current=pm2_5"
+                "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code" +
+                "&forecast_days=2&timezone=auto",
+            lat,
+            lon
+        )
+
+        fun buildAirQualityUrl(lat: Double, lon: Double): String = String.format(
+            Locale.US,
+            "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f&current=pm2_5",
+            lat,
+            lon
+        )
+
+        fun parseWeatherAlertSnapshot(
+            areaLabel: String,
+            weatherJson: JSONObject,
+            pm25: Double?
+        ): WeatherAlertSnapshot? {
+            val currentWeather = weatherJson.optJSONObject("current") ?: return null
+            val tempC = currentWeather.optDouble("temperature_2m", 31.0)
+            val rainMm = currentWeather.optDouble("precipitation", 0.0)
+            val currentCode = currentWeather.optInt("weather_code", 2)
+            val (currentCondition, _) = mapWmoWeatherCode(currentCode)
+            val currentIsoTime = currentWeather.optString("time", "")
+
+            val hourly = weatherJson.optJSONObject("hourly")
+            val times = hourly?.optJSONArray("time")
+            val temps = hourly?.optJSONArray("temperature_2m")
+            val rainProbs = hourly?.optJSONArray("precipitation_probability")
+            val rainMms = hourly?.optJSONArray("precipitation")
+            val codes = hourly?.optJSONArray("weather_code")
+
+            val count = minOf(times?.length() ?: 0, temps?.length() ?: 0)
+            if (count == 0 || times == null || temps == null) {
+                return WeatherAlertSnapshot(
+                    areaLabel = areaLabel,
+                    currentTempC = tempC,
+                    currentRainMm = rainMm,
+                    currentPm25 = pm25,
+                    currentCondition = currentCondition,
+                    nextHourRainProb = 0,
+                    nextHourRainMm = 0.0,
+                    nextHourWeatherCode = currentCode,
+                    todayMaxTempC = tempC,
+                    todayMaxRainProb = 0,
+                    todayTotalRainMm = rainMm,
+                    todayHasRainCode = WeatherAlertEvaluator.isRainWeatherCode(currentCode),
+                    todayConditionSummary = currentCondition
+                )
+            }
+
+            val currentHourPrefix = if (currentIsoTime.length >= 13) {
+                currentIsoTime.substring(0, 13)
+            } else {
+                SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.US).apply {
+                    timeZone = TimeZone.getDefault()
+                }.format(Date())
+            }
+            val todayPrefix = currentHourPrefix.take(10)
+
+            var startIdx = 0
+            for (i in 0 until count) {
+                val t = times.optString(i, "")
+                if (t.length >= 13 && t.substring(0, 13) >= currentHourPrefix) {
+                    startIdx = i
+                    break
+                }
+            }
+
+            val nextIdx = (startIdx + 1).coerceAtMost(count - 1)
+            val nextHourRainProb = (rainProbs?.optInt(nextIdx, 0) ?: 0).coerceIn(0, 100)
+            val nextHourRainMm = (rainMms?.optDouble(nextIdx, 0.0) ?: 0.0).coerceAtLeast(0.0)
+            val nextHourWeatherCode = codes?.optInt(nextIdx, currentCode) ?: currentCode
+
+            var todayMaxTempC = tempC
+            var todayMaxRainProb = 0
+            var todayTotalRainMm = 0.0
+            var todayHasRainCode = WeatherAlertEvaluator.isRainWeatherCode(currentCode)
+            var representativeRainCode = currentCode
+
+            for (i in 0 until count) {
+                val t = times.optString(i, "")
+                if (!t.startsWith(todayPrefix)) continue
+
+                val hTemp = temps.optDouble(i, tempC)
+                if (hTemp > todayMaxTempC) todayMaxTempC = hTemp
+
+                val hProb = (rainProbs?.optInt(i, 0) ?: 0).coerceIn(0, 100)
+                if (hProb > todayMaxRainProb) todayMaxRainProb = hProb
+
+                val hMm = (rainMms?.optDouble(i, 0.0) ?: 0.0).coerceAtLeast(0.0)
+                todayTotalRainMm += hMm
+
+                val hCode = codes?.optInt(i, currentCode) ?: currentCode
+                if (WeatherAlertEvaluator.isRainWeatherCode(hCode)) {
+                    todayHasRainCode = true
+                    if (!WeatherAlertEvaluator.isRainWeatherCode(representativeRainCode) || hCode > representativeRainCode) {
+                        representativeRainCode = hCode
+                    }
+                }
+            }
+
+            val todayConditionSummary = if (todayHasRainCode) {
+                mapWmoWeatherCode(representativeRainCode).first
+            } else {
+                currentCondition
+            }
+
+            return WeatherAlertSnapshot(
+                areaLabel = areaLabel,
+                currentTempC = tempC,
+                currentRainMm = rainMm,
+                currentPm25 = pm25,
+                currentCondition = currentCondition,
+                nextHourRainProb = nextHourRainProb,
+                nextHourRainMm = nextHourRainMm,
+                nextHourWeatherCode = nextHourWeatherCode,
+                todayMaxTempC = todayMaxTempC,
+                todayMaxRainProb = todayMaxRainProb,
+                todayTotalRainMm = todayTotalRainMm,
+                todayHasRainCode = todayHasRainCode,
+                todayConditionSummary = todayConditionSummary
+            )
+        }
 
         private const val KEY_READING = "cached_env_reading"
         private const val KEY_LABEL = "cached_env_label"

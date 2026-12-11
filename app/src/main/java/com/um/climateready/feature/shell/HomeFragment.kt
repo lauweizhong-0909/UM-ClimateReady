@@ -13,7 +13,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.core.notification.WeatherAlertScheduler
+import com.um.climateready.core.notification.WeatherNotificationHelper
 import com.um.climateready.core.util.AiApiPreferences
+import com.um.climateready.core.util.DeviceLocationProvider
 import com.um.climateready.core.util.ResultColorMapper
 import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.data.repository.AssessmentRepository
@@ -101,6 +104,11 @@ class HomeFragment : Fragment() {
             else -> "No key set (offline bank mode)"
         }
 
+        val currentArea = DeviceLocationProvider.getSavedOrDefaultLocation(ctx)
+        val areaSource = if (currentArea.isFromDevice) "Phone GPS/Network" else "Campus Default"
+        dialogBinding.tvSettingsLocationStatus.text = "Area: ${currentArea.areaLabel} ($areaSource)"
+        dialogBinding.switchWeatherAlerts.isChecked = WeatherNotificationHelper.isAlertsEnabled(ctx)
+
         dialogBinding.btnTestApiKey.setOnClickListener {
             val entered = dialogBinding.etSettingsApiKey.text?.toString()?.trim().orEmpty()
             val candidateKey = entered.ifBlank { AiApiPreferences.getEffectiveApiKey(ctx) }
@@ -133,6 +141,10 @@ class HomeFragment : Fragment() {
             .setPositiveButton("Save") { _, _ ->
                 val enteredKey = dialogBinding.etSettingsApiKey.text?.toString()?.trim().orEmpty()
                 AiApiPreferences.saveUserApiKey(ctx, enteredKey)
+
+                val alertsEnabled = dialogBinding.switchWeatherAlerts.isChecked
+                WeatherNotificationHelper.setAlertsEnabled(ctx, alertsEnabled)
+                WeatherAlertScheduler.scheduleAll(ctx)
 
                 val selectedMode = when (dialogBinding.rgSettingsTheme.checkedRadioButtonId) {
                     dialogBinding.rbThemeLight.id -> ThemePreferences.MODE_LIGHT
