@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -15,17 +16,20 @@ import com.google.android.material.chip.Chip
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentExplorerBinding
 import com.um.climateready.databinding.ItemExplorerImpactBinding
+import java.util.Locale
 
 class ExplorerFragment : Fragment() {
 
     private var _binding: FragmentExplorerBinding? = null
     private val binding get() = _binding!!
 
-    // Remembers selected scenario, greenhouse step, and Earth Cube region across rotation
     private var selectedScenario = "1.5"
     private var currentStep = 1
     private var selectedGroup = RegionGroup.LOCAL
     private var selectedRegionId = "um"
+
+    private var currentFactors = ClimateFactors()
+    private var currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -44,34 +48,44 @@ class ExplorerFragment : Fragment() {
             currentStep = savedInstanceState.getInt(KEY_STEP, 1).coerceIn(1, 6)
             selectedRegionId = savedInstanceState.getString(KEY_REGION_ID, "um") ?: "um"
             selectedGroup = EarthRegionsData.byId(selectedRegionId).group
+            currentFactors = ClimateFactors(
+                co2Ppm = savedInstanceState.getInt(KEY_CO2, 420),
+                methanePpm = savedInstanceState.getDouble(KEY_CH4, 1.9),
+                deforestationPercent = savedInstanceState.getInt(KEY_DEFOREST, 50),
+                cleanEnergyPercent = savedInstanceState.getInt(KEY_CLEAN, 35)
+            )
+            currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
         }
 
-        // 3D Earth Cube interactions
-        binding.earthCubeView.setOnFaceTappedListener { faceIndex ->
-            val region = EarthRegionsData.primaryRegionForFace(faceIndex)
-            selectRegion(region, animateCube = true)
+        // 1. 3D Earth Spheroid interactions
+        binding.earthGlobeView.setOnRegionTappedListener { region ->
+            selectRegion(region, animateGlobe = true)
         }
 
         binding.btnToggleAutoSpin.setOnClickListener {
-            val next = !binding.earthCubeView.isAutoSpinEnabled()
-            binding.earthCubeView.setAutoSpin(next)
+            val next = !binding.earthGlobeView.isAutoSpinEnabled()
+            binding.earthGlobeView.setAutoSpin(next)
             binding.btnToggleAutoSpin.text = if (next) "Auto-Spin: On" else "Auto-Spin: Off"
         }
 
+        // 2. Climate Factor Sliders & Presets
+        setupClimateFactorControls()
+
+        // 3. Region Group & Area Chips
         binding.chipGroupLocal.setOnClickListener {
             selectedGroup = RegionGroup.LOCAL
-            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateCube = true)
+            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
         }
         binding.chipGroupContinents.setOnClickListener {
             selectedGroup = RegionGroup.CONTINENTS
-            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateCube = true)
+            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
         }
         binding.chipGroupOceans.setOnClickListener {
             selectedGroup = RegionGroup.OCEANS
-            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateCube = true)
+            populateRegionChips(EarthRegionsData.byGroup(selectedGroup).first().id, animateGlobe = true)
         }
 
-        // Interactive 6-Step Greenhouse controls
+        // 4. Interactive 6-Step Greenhouse controls
         binding.btnPrevStep.setOnClickListener {
             if (currentStep > 1) {
                 currentStep--
@@ -87,7 +101,7 @@ class ExplorerFragment : Fragment() {
             renderGreenhouseStep()
         }
 
-        // Warming Scenario chips
+        // 5. Warming Scenario chips
         binding.chipScenario15.setOnClickListener { showScenario("1.5") }
         binding.chipScenario20.setOnClickListener { showScenario("2.0") }
         binding.chipScenario30.setOnClickListener { showScenario("3.0") }
@@ -98,10 +112,97 @@ class ExplorerFragment : Fragment() {
             else -> binding.chipScenario15.isChecked = true
         }
 
+        syncSlidersToFactors()
+        applyClimateSimulation()
         syncGroupChip()
-        populateRegionChips(selectedRegionId, animateCube = false)
+        populateRegionChips(selectedRegionId, animateGlobe = false)
         renderGreenhouseStep()
         showScenario(selectedScenario)
+    }
+
+    private fun setupClimateFactorControls() {
+        val listener = object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                currentFactors = ClimateFactors(
+                    co2Ppm = 280 + binding.seekCo2.progress,
+                    methanePpm = 0.7 + (binding.seekCh4.progress / 10.0),
+                    deforestationPercent = binding.seekDeforestation.progress,
+                    cleanEnergyPercent = binding.seekCleanEnergy.progress
+                )
+                applyClimateSimulation()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        }
+
+        binding.seekCo2.setOnSeekBarChangeListener(listener)
+        binding.seekCh4.setOnSeekBarChangeListener(listener)
+        binding.seekDeforestation.setOnSeekBarChangeListener(listener)
+        binding.seekCleanEnergy.setOnSeekBarChangeListener(listener)
+
+        binding.btnPresetNetZero.setOnClickListener {
+            currentFactors = ClimateFactors(co2Ppm = 350, methanePpm = 1.2, deforestationPercent = 10, cleanEnergyPercent = 90)
+            syncSlidersToFactors()
+            applyClimateSimulation()
+        }
+        binding.btnPresetCurrent.setOnClickListener {
+            currentFactors = ClimateFactors(co2Ppm = 420, methanePpm = 1.9, deforestationPercent = 50, cleanEnergyPercent = 35)
+            syncSlidersToFactors()
+            applyClimateSimulation()
+        }
+        binding.btnPresetHighFossil.setOnClickListener {
+            currentFactors = ClimateFactors(co2Ppm = 610, methanePpm = 3.2, deforestationPercent = 88, cleanEnergyPercent = 10)
+            syncSlidersToFactors()
+            applyClimateSimulation()
+        }
+    }
+
+    private fun syncSlidersToFactors() {
+        binding.seekCo2.progress = (currentFactors.co2Ppm - 280).coerceIn(0, 370)
+        binding.seekCh4.progress = Math.round((currentFactors.methanePpm - 0.7) * 10.0).toInt().coerceIn(0, 28)
+        binding.seekDeforestation.progress = currentFactors.deforestationPercent.coerceIn(0, 100)
+        binding.seekCleanEnergy.progress = currentFactors.cleanEnergyPercent.coerceIn(0, 100)
+    }
+
+    private fun applyClimateSimulation() {
+        currentSimulation = ClimateSimulatorEngine.simulate(currentFactors)
+        val ctx = requireContext()
+
+        binding.tvSliderCo2.text = "CO₂ Concentration: ${currentFactors.co2Ppm} ppm"
+        binding.tvSliderCh4.text = String.format(Locale.US, "CH₄ (Methane): %.1f ppm", currentFactors.methanePpm)
+        binding.tvSliderDeforestation.text = "Deforestation & Land Clearing: ${currentFactors.deforestationPercent}%"
+        binding.tvSliderCleanEnergy.text = "Clean Energy Adoption: ${currentFactors.cleanEnergyPercent}%"
+
+        binding.tvSimGlobalTemp.text = String.format(
+            Locale.US,
+            "Projected Global Warming: +%.1f°C",
+            currentSimulation.globalTempRiseC
+        )
+        binding.tvSimConsequences.text = String.format(
+            Locale.US,
+            "Sea-Level Rise: +%.2fm • Arctic Sea Ice Remaining: %d%%",
+            currentSimulation.seaLevelRiseMeters,
+            currentSimulation.arcticIceRemainingPercent
+        )
+
+        val (textRes, bgRes) = when (currentSimulation.riskLevel) {
+            3 -> R.color.score_red to R.color.score_red_container
+            2 -> R.color.score_yellow to R.color.score_yellow_container
+            else -> R.color.score_green to R.color.score_green_container
+        }
+        binding.tvSimRiskBadge.text = currentSimulation.riskLabel
+        binding.tvSimRiskBadge.setTextColor(ContextCompat.getColor(ctx, textRes))
+        ViewCompat.setBackgroundTintList(
+            binding.tvSimRiskBadge,
+            ColorStateList.valueOf(ContextCompat.getColor(ctx, bgRes))
+        )
+
+        // Update 3D Earth Spheroid thermal halo & polar ice cap live
+        binding.earthGlobeView.setClimateSimulation(currentSimulation)
+
+        // Refresh active region's projected warming & impacts live
+        renderSelectedRegionDetails(EarthRegionsData.byId(selectedRegionId))
     }
 
     private fun syncGroupChip() {
@@ -112,7 +213,7 @@ class ExplorerFragment : Fragment() {
         }
     }
 
-    private fun populateRegionChips(selectId: String, animateCube: Boolean) {
+    private fun populateRegionChips(selectId: String, animateGlobe: Boolean) {
         val regions = EarthRegionsData.byGroup(selectedGroup)
         val group = binding.chipGroupRegions
         group.removeAllViews()
@@ -126,7 +227,7 @@ class ExplorerFragment : Fragment() {
                 isCheckable = true
                 isChecked = region.id == selectId
                 setOnClickListener {
-                    selectRegion(region, animateCube = true)
+                    selectRegion(region, animateGlobe = true)
                 }
             }
             if (region.id == selectId) {
@@ -135,12 +236,12 @@ class ExplorerFragment : Fragment() {
             group.addView(chip)
         }
 
-        selectRegion(targetRegion, animateCube = animateCube, rebuildChipsIfGroupChanged = false)
+        selectRegion(targetRegion, animateGlobe = animateGlobe, rebuildChipsIfGroupChanged = false)
     }
 
     private fun selectRegion(
         region: EarthRegionImpact,
-        animateCube: Boolean,
+        animateGlobe: Boolean,
         rebuildChipsIfGroupChanged: Boolean = true
     ) {
         val groupChanged = selectedGroup != region.group
@@ -149,25 +250,42 @@ class ExplorerFragment : Fragment() {
 
         if (groupChanged && rebuildChipsIfGroupChanged) {
             syncGroupChip()
-            populateRegionChips(region.id, animateCube = animateCube)
+            populateRegionChips(region.id, animateGlobe = animateGlobe)
             return
         }
 
-        binding.earthCubeView.rotateToRegion(region, animate = animateCube)
-        binding.tvSelectedRegionName.text = region.name
-        binding.tvSelectedRegionBadge.text = "${region.badge} • Risk ${region.riskScore}%"
-
-        renderRegionMultiImpacts(region)
+        binding.earthGlobeView.focusRegion(region, animate = animateGlobe)
+        renderSelectedRegionDetails(region)
     }
 
-    private fun renderRegionMultiImpacts(region: EarthRegionImpact) {
+    private fun renderSelectedRegionDetails(region: EarthRegionImpact) {
+        val localTemp = ClimateSimulatorEngine.regionalTempRise(
+            currentSimulation.globalTempRiseC,
+            region.amplificationFactor
+        )
+        val adjustedRisk = ClimateSimulatorEngine.adjustedRegionRisk(
+            region.riskScore,
+            currentSimulation.globalTempRiseC
+        )
+        val regime = ClimateSimulatorEngine.severityTag(currentSimulation.globalTempRiseC)
+
+        binding.tvSelectedRegionName.text = region.name
+        binding.tvSelectedRegionBadge.text = "${region.badge} • Risk $adjustedRisk%"
+        binding.tvSelectedRegionForecast.text = String.format(
+            Locale.US,
+            "Simulated Local Warming: +%.1f°C (%.1f× global) • %s",
+            localTemp,
+            region.amplificationFactor,
+            regime
+        )
+
         val container = binding.containerRegionImpacts
         container.removeAllViews()
 
         val ctx = requireContext()
         val density = resources.displayMetrics.density
         val items = listOf(
-            Triple("🌡️", "Temperature", region.temperatureImpact),
+            Triple("🌡️", "Temperature (+${localTemp}°C local)", region.temperatureImpact),
             Triple("🌦️", "Weather & Extremes", region.weatherImpact),
             Triple("🐾", "Animals & Wildlife", region.animalImpact),
             Triple("🌿", "Plants & Ecosystems", region.plantImpact),
@@ -243,7 +361,6 @@ class ExplorerFragment : Fragment() {
     private fun showScenario(scenario: String) {
         selectedScenario = scenario
         val details = ExplorerScenarios.detailsFor(scenario)
-        binding.earthCubeView.setWarmingLevel(details.riskLevel)
         val ctx = requireContext()
 
         val (badgeTextRes, badgeBgRes) = when (details.riskLevel) {
@@ -295,6 +412,10 @@ class ExplorerFragment : Fragment() {
         outState.putString(KEY_SCENARIO, selectedScenario)
         outState.putInt(KEY_STEP, currentStep)
         outState.putString(KEY_REGION_ID, selectedRegionId)
+        outState.putInt(KEY_CO2, currentFactors.co2Ppm)
+        outState.putDouble(KEY_CH4, currentFactors.methanePpm)
+        outState.putInt(KEY_DEFOREST, currentFactors.deforestationPercent)
+        outState.putInt(KEY_CLEAN, currentFactors.cleanEnergyPercent)
     }
 
     override fun onDestroyView() {
@@ -306,5 +427,9 @@ class ExplorerFragment : Fragment() {
         private const val KEY_SCENARIO = "selected_scenario"
         private const val KEY_STEP = "greenhouse_step"
         private const val KEY_REGION_ID = "earth_region_id"
+        private const val KEY_CO2 = "sim_co2"
+        private const val KEY_CH4 = "sim_ch4"
+        private const val KEY_DEFOREST = "sim_deforest"
+        private const val KEY_CLEAN = "sim_clean"
     }
 }
