@@ -19,7 +19,7 @@ class AiQuestionClient(
 
     fun generateQuestion(
         scenario: String,
-        model: String = "gemini-2.5-flash"
+        model: String = "gemini-3.5-flash-lite"
     ): String? {
         if (apiKey.isBlank()) return null
 
@@ -91,13 +91,19 @@ class AiQuestionClient(
                     response.body?.string() ?: return null
                 )
 
-                val text = responseJson
+                val rawText = responseJson
                     .getJSONArray("candidates")
                     .getJSONObject(0)
                     .getJSONObject("content")
                     .getJSONArray("parts")
                     .getJSONObject(0)
                     .getString("text")
+                    .trim()
+
+                val text = rawText
+                    .removePrefix("```json")
+                    .removePrefix("```")
+                    .removeSuffix("```")
                     .trim()
 
                 if (AiJsonValidator.validate(text)) {
@@ -108,6 +114,37 @@ class AiQuestionClient(
             }
         } catch (e: Exception) {
             null
+        }
+    }
+
+    fun testConnection(model: String = "gemini-3.5-flash-lite"): Pair<Boolean, String> {
+        if (apiKey.isBlank()) return false to "API key is empty."
+        return try {
+            val payload = JSONObject().put(
+                "contents",
+                org.json.JSONArray().put(
+                    JSONObject().put(
+                        "parts",
+                        org.json.JSONArray().put(JSONObject().put("text", "Reply with OK"))
+                    )
+                )
+            )
+            val body = payload.toString().toRequestBody("application/json".toMediaType())
+            val request = Request.Builder()
+                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                .header("x-goog-api-key", apiKey.trim())
+                .post(body)
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    true to "Connected to $model!"
+                } else {
+                    false to "HTTP ${response.code}: Check your API key or quota."
+                }
+            }
+        } catch (e: Exception) {
+            false to "Connection failed: ${e.message ?: "Network error"}"
         }
     }
 }

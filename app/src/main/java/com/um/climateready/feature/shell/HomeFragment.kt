@@ -13,13 +13,16 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.core.util.AiApiPreferences
 import com.um.climateready.core.util.ResultColorMapper
 import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.data.repository.AssessmentRepository
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.LearningRepository
+import com.um.climateready.databinding.DialogHomeSettingsBinding
 import com.um.climateready.databinding.FragmentHomeBinding
 import com.um.climateready.feature.assessment.AssessmentActivity
+import com.um.climateready.feature.quiz.AiQuestionClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,19 +85,62 @@ class HomeFragment : Fragment() {
 
     private fun showThemeSettingsDialog() {
         val ctx = requireContext()
-        val options = arrayOf(
-            "Follow System Default",
-            "Light Mode",
-            "Dark Mode"
-        )
-        val currentMode = ThemePreferences.getSavedMode(ctx)
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("Appearance Settings")
-            .setSingleChoiceItems(options, currentMode) { dialog, which ->
-                ThemePreferences.saveAndApply(ctx, which)
-                dialog.dismiss()
+        val dialogBinding = DialogHomeSettingsBinding.inflate(layoutInflater)
+
+        when (ThemePreferences.getSavedMode(ctx)) {
+            ThemePreferences.MODE_LIGHT -> dialogBinding.rbThemeLight.isChecked = true
+            ThemePreferences.MODE_DARK -> dialogBinding.rbThemeDark.isChecked = true
+            else -> dialogBinding.rbThemeSystem.isChecked = true
+        }
+
+        val savedUserKey = AiApiPreferences.getUserEnteredKey(ctx)
+        dialogBinding.etSettingsApiKey.setText(savedUserKey)
+        dialogBinding.tvApiKeyStatus.text = when {
+            savedUserKey.isNotBlank() -> "Custom key saved (gemini-3.5-flash-lite)"
+            AiApiPreferences.hasApiKey(ctx) -> "Using local.properties key"
+            else -> "No key set (offline bank mode)"
+        }
+
+        dialogBinding.btnTestApiKey.setOnClickListener {
+            val entered = dialogBinding.etSettingsApiKey.text?.toString()?.trim().orEmpty()
+            val candidateKey = entered.ifBlank { AiApiPreferences.getEffectiveApiKey(ctx) }
+            if (candidateKey.isBlank()) {
+                dialogBinding.tvApiKeyStatus.text = "Please enter an API key first."
+                dialogBinding.tvApiKeyStatus.setTextColor(ContextCompat.getColor(ctx, R.color.score_red))
+                return@setOnClickListener
             }
+
+            dialogBinding.btnTestApiKey.isEnabled = false
+            dialogBinding.tvApiKeyStatus.text = "Testing gemini-3.5-flash-lite..."
+            dialogBinding.tvApiKeyStatus.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                val (ok, msg) = withContext(Dispatchers.IO) {
+                    AiQuestionClient(candidateKey).testConnection(AiApiPreferences.DEFAULT_MODEL)
+                }
+                dialogBinding.btnTestApiKey.isEnabled = true
+                dialogBinding.tvApiKeyStatus.text = if (ok) "✓ $msg" else "✕ $msg"
+                dialogBinding.tvApiKeyStatus.setTextColor(
+                    ContextCompat.getColor(ctx, if (ok) R.color.score_green else R.color.score_red)
+                )
+            }
+        }
+
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("Settings")
+            .setView(dialogBinding.root)
             .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val enteredKey = dialogBinding.etSettingsApiKey.text?.toString()?.trim().orEmpty()
+                AiApiPreferences.saveUserApiKey(ctx, enteredKey)
+
+                val selectedMode = when (dialogBinding.rgSettingsTheme.checkedRadioButtonId) {
+                    dialogBinding.rbThemeLight.id -> ThemePreferences.MODE_LIGHT
+                    dialogBinding.rbThemeDark.id -> ThemePreferences.MODE_DARK
+                    else -> ThemePreferences.MODE_SYSTEM
+                }
+                ThemePreferences.saveAndApply(ctx, selectedMode)
+            }
             .show()
     }
 
