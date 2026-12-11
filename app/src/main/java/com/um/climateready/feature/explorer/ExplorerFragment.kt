@@ -279,30 +279,46 @@ class ExplorerFragment : Fragment() {
             regime
         )
 
+        val dynamicImpacts = ClimateSimulatorEngine.generateDynamicRegionImpacts(
+            region = region,
+            factors = currentFactors,
+            sim = currentSimulation
+        )
+
         val container = binding.containerRegionImpacts
         container.removeAllViews()
 
         val ctx = requireContext()
         val density = resources.displayMetrics.density
         val items = listOf(
-            Triple("🌡️", "Temperature (+${localTemp}°C local)", region.temperatureImpact),
-            Triple("🌦️", "Weather & Extremes", region.weatherImpact),
-            Triple("🐾", "Animals & Wildlife", region.animalImpact),
-            Triple("🌿", "Plants & Ecosystems", region.plantImpact),
-            Triple("🏙️", "Humans & Society", region.humanImpact),
-            Triple("🛡️", "Adaptation & Action", region.adaptationAction)
+            Triple("🌡️", "Temperature (+${localTemp}°C local)", dynamicImpacts.temperatureText),
+            Triple("🌦️", "Weather & Extremes", dynamicImpacts.weatherText),
+            Triple("🐾", "Animals & Wildlife", dynamicImpacts.animalText),
+            Triple("🌿", "Plants & Ecosystems", dynamicImpacts.plantText),
+            Triple("🏙️", "Humans & Society", dynamicImpacts.humanText),
+            Triple("🛡️", "Adaptation & Action", dynamicImpacts.adaptationText)
         )
 
+        val (regimeCardBg, regimeStroke) = when (currentSimulation.riskLevel) {
+            3 -> R.color.score_red_container to R.color.score_red
+            2 -> R.color.bg_light to R.color.divider_line
+            else -> R.color.bg_light to R.color.climate_green_primary
+        }
+
         items.forEachIndexed { idx, (icon, label, detail) ->
+            val isActionCard = idx == items.lastIndex
             val card = MaterialCardView(ctx).apply {
                 radius = 10f * density
                 cardElevation = 0f
                 strokeWidth = (1 * density).toInt()
-                strokeColor = ContextCompat.getColor(ctx, R.color.divider_line)
+                strokeColor = ContextCompat.getColor(
+                    ctx,
+                    if (isActionCard) R.color.climate_green_primary else regimeStroke
+                )
                 setCardBackgroundColor(
                     ContextCompat.getColor(
                         ctx,
-                        if (idx == items.lastIndex) R.color.climate_green_container else R.color.bg_light
+                        if (isActionCard) R.color.climate_green_container else regimeCardBg
                     )
                 )
                 layoutParams = LinearLayout.LayoutParams(
