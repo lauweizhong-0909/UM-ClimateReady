@@ -158,6 +158,19 @@ class ScenarioQuizActivity : AppCompatActivity() {
             ColorStateList.valueOf(originBgColor)
         )
 
+        val illustrationResId = if (!question.isAiGenerated && question.imageAsset.isNotBlank()) {
+            resources.getIdentifier(question.imageAsset, "drawable", packageName)
+        } else {
+            0
+        }
+        if (illustrationResId != 0) {
+            binding.ivSessionIllustration.setImageResource(illustrationResId)
+            binding.cardSessionIllustration.visibility = View.VISIBLE
+        } else {
+            binding.ivSessionIllustration.setImageDrawable(null)
+            binding.cardSessionIllustration.visibility = View.GONE
+        }
+
         binding.tvSessionQuestionBody.text = question.question
         binding.tvSessionTextA.text = question.options["A"].orEmpty()
         binding.tvSessionTextB.text = question.options["B"].orEmpty()
