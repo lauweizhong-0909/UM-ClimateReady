@@ -1,6 +1,5 @@
 package com.um.climateready.feature.quiz
 
-import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,26 +16,6 @@ class AiQuestionClient(
         .writeTimeout(8, TimeUnit.SECONDS)
         .callTimeout(8, TimeUnit.SECONDS)
         .build()
-
-//    fun postForm(url : String) {
-//        val formBody = FormBody.Builder()
-//            .add("username", "user123")
-//            .add("role", "admin")
-//            .build()
-//
-//        val request = Request.Builder()
-//            .url(url)
-//            .post(formBody)
-//            .addHeader("x-goog-api-key", apiKey)
-//            .addHeader("Content-Type", "application/json")
-//            .build()
-//
-//        client.newCall(request).execute().use { response ->
-//            if (response.isSuccessful) {
-//                println(response.body?.string())
-//            }
-//        }
-//    }
 
     fun generateQuestion(
         scenario: String,
