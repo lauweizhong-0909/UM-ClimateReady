@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/card_surface"
-        app:title="JPJ Climate Quiz"
+        app:title="Climate Scenario Quiz"
         app:titleTextColor="@color/text_primary"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@color/text_primary" />
