@@ -1,22 +1,30 @@
-
 package com.um.climateready.feature.quiz
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.card.MaterialCardView
 import com.um.climateready.BuildConfig
+import com.um.climateready.MainActivity
+import com.um.climateready.R
 import com.um.climateready.core.database.AssetDataManager
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.QuizHistoryEntry
 import com.um.climateready.data.repository.QuizHistoryRepository
+import com.um.climateready.databinding.DialogExplanationBottomSheetBinding
 import com.um.climateready.databinding.FragmentQuizBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,6 +49,7 @@ class QuizFragment : Fragment() {
     private val questionProvider = QuizQuestionProvider { scenario ->
         aiClient.generateQuestion(scenario)
     }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -80,16 +89,13 @@ class QuizFragment : Fragment() {
             startQuiz(isNextRound = true)
         }
 
-        binding.btnSubmitAnswer.setOnClickListener {
-            submitAnswer()
-        }
+        binding.cardChoiceA.setOnClickListener { onChoiceSelected("A") }
+        binding.cardChoiceB.setOnClickListener { onChoiceSelected("B") }
+        binding.cardChoiceC.setOnClickListener { onChoiceSelected("C") }
+        binding.cardChoiceD.setOnClickListener { onChoiceSelected("D") }
 
         binding.btnNextQuestion.setOnClickListener {
-            if (viewModel.isFinished()) {
-                finishQuiz(showToast = true)
-            } else if (viewModel.nextQuestion()) {
-                displayQuestion()
-            }
+            advanceAfterAnswer()
         }
 
         restoreQuizState()
@@ -169,21 +175,14 @@ class QuizFragment : Fragment() {
 
         val savedAnswer = viewModel.selectedAnswer
         if (savedAnswer != null) {
-            when (savedAnswer) {
-                "A" -> binding.rbA.isChecked = true
-                "B" -> binding.rbB.isChecked = true
-                "C" -> binding.rbC.isChecked = true
-                "D" -> binding.rbD.isChecked = true
-            }
-            val isCorrect = savedAnswer == currentQuestion.correctAnswer
-            showAnswerFeedback(isCorrect)
+            styleChoiceCardsAfterAnswer(savedAnswer, currentQuestion.correctAnswer)
+            binding.btnNextQuestion.visibility = View.VISIBLE
+            binding.btnNextQuestion.text = if (viewModel.isFinished()) "View Results →" else "Next Question →"
         }
     }
 
     private fun startQuiz(isNextRound: Boolean = false) {
-        val dataManager =
-            AssetDataManager.getInstance(requireContext())
-
+        val dataManager = AssetDataManager.getInstance(requireContext())
         val scenarios = dataManager.scenarioQuestions
         val env = currentEnvStatus ?: environmentRepository.fetchEnvironmentalStatus()
         val dominantHazard = env.dominantHazardCategory
@@ -227,14 +226,11 @@ class QuizFragment : Fragment() {
                     selectedQuestions.map { source ->
                         val fallback = QuizUiQuestion(
                             question = source.scenario,
-                            options = source.options.associate {
-                                it.id to it.text
-                            },
+                            options = source.options.associate { it.id to it.text },
                             correctAnswer = source.correctOptionId,
                             explanation = source.explanation,
                             category = source.category,
-                            relatedLearningUnitId =
-                                source.relatedLearningUnitId
+                            relatedLearningUnitId = source.relatedLearningUnitId
                         )
 
                         val situationPrompt =
@@ -249,25 +245,19 @@ class QuizFragment : Fragment() {
                             fallback = fallback
                         )
 
-                        if (generated.category == source.category) {
-                            generated
-                        } else {
-                            fallback
-                        }
+                        if (generated.category == source.category) generated else fallback
                     }
                 }
 
                 viewModel.markSeedIdsUsed(selectedQuestions.map { it.id })
                 viewModel.resetQuiz()
-
-                questions.forEach {
-                    viewModel.addQuestion(it)
-                }
+                questions.forEach { viewModel.addQuestion(it) }
 
                 if (_binding != null) {
                     binding.introCard.visibility = View.GONE
                     binding.quizContainer.visibility = View.VISIBLE
-                    binding.rgAnswers.visibility = View.VISIBLE
+                    binding.layoutChoiceCards.visibility = View.VISIBLE
+                    binding.chipGroupScenarioBadges.visibility = View.VISIBLE
                     binding.btnAskMoreQuestions.visibility = View.GONE
 
                     displayQuestion()
@@ -282,92 +272,158 @@ class QuizFragment : Fragment() {
         }
     }
 
-
     private fun displayQuestion() {
-        val question =
-            viewModel.getCurrentQuestion() ?: return
+        val question = viewModel.getCurrentQuestion() ?: return
 
-        binding.tvProgress.text =
-            "Question ${viewModel.currentQuestionIndex + 1} of 3"
-
+        binding.tvProgress.text = "Question ${viewModel.currentQuestionIndex + 1} of 3"
         binding.tvQuestion.text = question.question
 
-        binding.rbA.text = "A. ${question.options["A"].orEmpty()}"
-        binding.rbB.text = "B. ${question.options["B"].orEmpty()}"
-        binding.rbC.text = "C. ${question.options["C"].orEmpty()}"
-        binding.rbD.text = "D. ${question.options["D"].orEmpty()}"
+        // Extract and bind scannable Scenario Badges
+        val badges = ScenarioBadgeExtractor.extract(question.question, question.category)
+        binding.chipGroupScenarioBadges.visibility = View.VISIBLE
+        binding.chipBadgeLocation.text = badges.location
+        binding.chipBadgeTime.text = badges.timeWindow
+        binding.chipBadgeHazard.text = badges.hazardLabel
 
-        binding.rgAnswers.clearCheck()
+        binding.tvChoiceTextA.text = question.options["A"].orEmpty()
+        binding.tvChoiceTextB.text = question.options["B"].orEmpty()
+        binding.tvChoiceTextC.text = question.options["C"].orEmpty()
+        binding.tvChoiceTextD.text = question.options["D"].orEmpty()
 
-        listOf(
-            binding.rbA,
-            binding.rbB,
-            binding.rbC,
-            binding.rbD
-        ).forEach {
-            it.isEnabled = true
-        }
+        resetChoiceCardStyles()
 
-        binding.rgAnswers.visibility = View.VISIBLE
-        binding.btnSubmitAnswer.visibility = View.VISIBLE
-        binding.tvExplanation.visibility = View.GONE
+        binding.layoutChoiceCards.visibility = View.VISIBLE
         binding.btnNextQuestion.visibility = View.GONE
         binding.btnAskMoreQuestions.visibility = View.GONE
     }
 
-    private fun submitAnswer() {
-        val selectedId = binding.rgAnswers.checkedRadioButtonId
-
-        if (selectedId == -1) {
-            Toast.makeText(
-                requireContext(),
-                "Please select an answer.",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        val answer = when (selectedId) {
-            binding.rbA.id -> "A"
-            binding.rbB.id -> "B"
-            binding.rbC.id -> "C"
-            binding.rbD.id -> "D"
-            else -> return
-        }
+    private fun onChoiceSelected(answer: String) {
+        val question = viewModel.getCurrentQuestion() ?: return
+        if (viewModel.selectedAnswer != null) return
 
         val isCorrect = viewModel.selectAnswer(answer)
-        showAnswerFeedback(isCorrect)
+        styleChoiceCardsAfterAnswer(answer, question.correctAnswer)
+
+        binding.btnNextQuestion.visibility = View.VISIBLE
+        binding.btnNextQuestion.text = if (viewModel.isFinished()) "View Results →" else "Next Question →"
+
+        showExplanationBottomSheet(
+            isCorrect = isCorrect,
+            question = question
+        )
     }
 
-    private fun showAnswerFeedback(isCorrect: Boolean) {
-        val result = if (isCorrect) {
-            "Correct!"
-        } else {
-            "Incorrect."
+    private fun choiceCardTriples(): List<Triple<String, MaterialCardView, TextView>> = listOf(
+        Triple("A", binding.cardChoiceA, binding.tvChoiceBadgeA),
+        Triple("B", binding.cardChoiceB, binding.tvChoiceBadgeB),
+        Triple("C", binding.cardChoiceC, binding.tvChoiceBadgeC),
+        Triple("D", binding.cardChoiceD, binding.tvChoiceBadgeD)
+    )
+
+    private fun resetChoiceCardStyles() {
+        val ctx = requireContext()
+        val defaultStroke = ContextCompat.getColor(ctx, R.color.divider_line)
+        val defaultBg = ContextCompat.getColor(ctx, R.color.card_surface)
+        val primary = ContextCompat.getColor(ctx, R.color.climate_green_primary)
+        val stroke1dp = (1 * resources.displayMetrics.density).toInt()
+
+        for ((_, card, badge) in choiceCardTriples()) {
+            card.isEnabled = true
+            card.strokeWidth = stroke1dp
+            card.strokeColor = defaultStroke
+            card.setCardBackgroundColor(defaultBg)
+            ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(primary))
         }
+    }
 
-        binding.tvExplanation.text =
-            "$result\n\n${viewModel.getExplanation().orEmpty()}"
+    private fun styleChoiceCardsAfterAnswer(selectedAnswer: String, correctAnswer: String) {
+        val ctx = requireContext()
+        val green = ContextCompat.getColor(ctx, R.color.score_green)
+        val greenBg = ContextCompat.getColor(ctx, R.color.score_green_container)
+        val red = ContextCompat.getColor(ctx, R.color.score_red)
+        val redBg = ContextCompat.getColor(ctx, R.color.score_red_container)
+        val stroke2dp = (2 * resources.displayMetrics.density).toInt()
 
-        binding.tvExplanation.visibility = View.VISIBLE
-        binding.btnSubmitAnswer.visibility = View.GONE
-        binding.btnNextQuestion.visibility = View.VISIBLE
-
-        listOf(
-            binding.rbA,
-            binding.rbB,
-            binding.rbC,
-            binding.rbD
-        ).forEach {
-            it.isEnabled = false
-        }
-
-        binding.btnNextQuestion.text =
-            if (viewModel.isFinished()) {
-                "View Results"
-            } else {
-                "Next Question"
+        for ((id, card, badge) in choiceCardTriples()) {
+            card.isEnabled = false
+            when {
+                id == correctAnswer -> {
+                    card.strokeWidth = stroke2dp
+                    card.strokeColor = green
+                    card.setCardBackgroundColor(greenBg)
+                    ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(green))
+                }
+                id == selectedAnswer -> {
+                    card.strokeWidth = stroke2dp
+                    card.strokeColor = red
+                    card.setCardBackgroundColor(redBg)
+                    ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(red))
+                }
             }
+        }
+    }
+
+    private fun showExplanationBottomSheet(isCorrect: Boolean, question: QuizUiQuestion) {
+        val ctx = requireContext()
+        val dialog = BottomSheetDialog(ctx)
+        val sheetBinding = DialogExplanationBottomSheetBinding.inflate(layoutInflater)
+
+        val (statusText, statusColorRes, statusBgRes) = if (isCorrect) {
+            Triple("✓ Correct!", R.color.score_green, R.color.score_green_container)
+        } else {
+            Triple("✕ Incorrect", R.color.score_red, R.color.score_red_container)
+        }
+        sheetBinding.tvExplanationStatus.text = statusText
+        sheetBinding.tvExplanationStatus.setTextColor(ContextCompat.getColor(ctx, statusColorRes))
+        ViewCompat.setBackgroundTintList(
+            sheetBinding.tvExplanationStatus,
+            ColorStateList.valueOf(ContextCompat.getColor(ctx, statusBgRes))
+        )
+
+        if (!isCorrect) {
+            val correctText = question.options[question.correctAnswer].orEmpty()
+            sheetBinding.tvExplanationCorrectAnswer.visibility = View.VISIBLE
+            sheetBinding.tvExplanationCorrectAnswer.text =
+                "Correct Answer: ${question.correctAnswer}. $correctText"
+        } else {
+            sheetBinding.tvExplanationCorrectAnswer.visibility = View.GONE
+        }
+
+        sheetBinding.tvExplanationBody.text = viewModel.getExplanation().orEmpty()
+        sheetBinding.btnExplanationNext.text =
+            if (viewModel.isFinished()) "View Results →" else "Next Question →"
+
+        sheetBinding.btnExplanationNext.setOnClickListener {
+            dialog.dismiss()
+            advanceAfterAnswer()
+        }
+
+        val linkedUnitId = question.relatedLearningUnitId
+        if (linkedUnitId.isNotBlank()) {
+            sheetBinding.btnExplanationReadLesson.visibility = View.VISIBLE
+            sheetBinding.btnExplanationReadLesson.setOnClickListener {
+                dialog.dismiss()
+                val intent = Intent(ctx, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    putExtra(MainActivity.EXTRA_TARGET_TAB, R.id.navigation_learning)
+                    putExtra(MainActivity.EXTRA_RECOMMENDED_UNIT_ID, linkedUnitId)
+                }
+                startActivity(intent)
+            }
+        } else {
+            sheetBinding.btnExplanationReadLesson.visibility = View.GONE
+        }
+
+        dialog.setContentView(sheetBinding.root)
+        dialog.show()
+    }
+
+    private fun advanceAfterAnswer() {
+        if (viewModel.isFinished()) {
+            finishQuiz(showToast = true)
+        } else if (viewModel.nextQuestion()) {
+            displayQuestion()
+        }
     }
 
     private fun finishQuiz(showToast: Boolean = true) {
@@ -390,12 +446,10 @@ class QuizFragment : Fragment() {
         }
 
         binding.tvProgress.text = "Quiz Completed!"
-        binding.tvQuestion.text =
-            "Your Score: ${viewModel.score} / 3"
+        binding.tvQuestion.text = "Your Score: ${viewModel.score} / 3"
 
-        binding.rgAnswers.visibility = View.GONE
-        binding.tvExplanation.visibility = View.GONE
-        binding.btnSubmitAnswer.visibility = View.GONE
+        binding.chipGroupScenarioBadges.visibility = View.GONE
+        binding.layoutChoiceCards.visibility = View.GONE
         binding.btnNextQuestion.visibility = View.GONE
         binding.btnAskMoreQuestions.visibility = View.VISIBLE
 

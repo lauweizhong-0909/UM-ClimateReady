@@ -2,7 +2,11 @@ package com.um.climateready.feature.learning
 
 import android.content.DialogInterface
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +19,7 @@ import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.tabs.TabLayout
 import com.um.climateready.R
 import com.um.climateready.core.model.KnowledgeCheck
 import com.um.climateready.core.model.LearningUnit
@@ -38,11 +43,13 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
 
     private var selectedOptionId: String? = null
     private var hasKnowledgeCheck: Boolean = false
+    private var selectedTabIndex: Int = 0
 
     companion object {
         const val REQUEST_KEY_LESSON_UPDATED = "request_key_lesson_updated"
         private const val ARG_UNIT_ID = "unit_id"
         private const val STATE_SELECTED_OPTION_ID = "state_selected_option_id"
+        private const val STATE_SELECTED_TAB = "state_selected_tab"
 
         fun newInstance(unit: LearningUnit): LessonDetailBottomSheet {
             return LessonDetailBottomSheet().apply {
@@ -72,6 +79,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         }
 
         selectedOptionId = savedInstanceState?.getString(STATE_SELECTED_OPTION_ID)
+        selectedTabIndex = savedInstanceState?.getInt(STATE_SELECTED_TAB, 0) ?: 0
 
         val unitId = arguments?.getString(ARG_UNIT_ID)
         val repository = LearningRepository(requireContext())
@@ -89,11 +97,58 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         bindLessonContent(unit)
         bindKnowledgeCheck(unit.knowledgeCheck, unit.title)
         bindCompleteButton(unit, repository)
+        setupSectionTabs()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         selectedOptionId?.let { outState.putString(STATE_SELECTED_OPTION_ID, it) }
+        outState.putInt(STATE_SELECTED_TAB, selectedTabIndex)
+    }
+
+    private fun setupSectionTabs() {
+        binding.tabLessonSections.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                selectedTabIndex = tab.position
+                applyActiveTab(tab.position)
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+
+        binding.tabLessonSections.getTabAt(selectedTabIndex)?.select()
+        applyActiveTab(selectedTabIndex)
+    }
+
+    private fun applyActiveTab(index: Int) {
+        binding.sectionTabOverview.visibility = if (index == 0) View.VISIBLE else View.GONE
+        binding.sectionTabCampusTip.visibility = if (index == 1) View.VISIBLE else View.GONE
+        binding.sectionTabQuiz.visibility = if (index == 2) View.VISIBLE else View.GONE
+    }
+
+    private fun formatTipWithBoldKeyPhrases(raw: String): CharSequence {
+        val builder = SpannableStringBuilder(raw)
+        val keyPhrases = listOf(
+            "PJ Gate", "KL Gate", "KK2", "KK10", "KK12", "PKU UM", "UMSDC", "APIMS", "MET Malaysia",
+            "covered walkways", "flash flood", "waterlogging", "N95", "PM2.5", "hydrate",
+            "dehydration", "heatstroke", "heat exhaustion", "shuttle bus", "indoor", "shade",
+            "drainage", "3:30 PM", "6:00 PM", "Rimba Ilmu"
+        )
+        var boldCount = 0
+        for (phrase in keyPhrases) {
+            if (boldCount >= 5) break
+            val start = raw.indexOf(phrase, ignoreCase = true)
+            if (start >= 0) {
+                builder.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    start,
+                    start + phrase.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                boldCount++
+            }
+        }
+        return builder
     }
 
     private fun bindLessonContent(unit: LearningUnit) {
@@ -102,7 +157,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
             tvDetailTitle.text = unit.title
             tvDetailSummary.text = unit.summary
             tvDetailRealWorldExample.text = unit.realWorldExample
-            tvDetailUmTip.text = unit.umStudentTip
+            tvDetailUmTip.text = formatTipWithBoldKeyPhrases(unit.umStudentTip)
             tvDetailTakeaway.text = unit.takeaway
 
             bindVisualSlot(ivDetailHeroVisual, tvDetailHeroCaption, unit.unitVisual, unit.title)
@@ -243,6 +298,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         binding.btnMarkComplete.setOnClickListener {
             val newState = !unit.isCompleted
             if (newState && hasKnowledgeCheck && selectedOptionId == null) {
+                binding.tabLessonSections.getTabAt(2)?.select()
                 Toast.makeText(
                     requireContext(),
                     "Please answer the Knowledge Check quiz before marking this lesson as complete.",
