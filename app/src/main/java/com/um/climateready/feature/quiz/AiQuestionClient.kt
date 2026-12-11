@@ -10,6 +10,10 @@ import java.util.concurrent.TimeUnit
 class AiQuestionClient(
     private val apiKey: String
 ) {
+    @Volatile
+    var lastError: String? = null
+        private set
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
@@ -21,7 +25,10 @@ class AiQuestionClient(
         scenario: String,
         model: String = "gemini-3.5-flash-lite"
     ): String? {
-        if (apiKey.isBlank()) return null
+        if (apiKey.isBlank()) {
+            lastError = "No API key configured"
+            return null
+        }
 
         val prompt = """
     Generate ONE climate preparedness multiple-choice
@@ -70,6 +77,10 @@ class AiQuestionClient(
                         )
                     )
                 ))
+                .put(
+                    "generationConfig",
+                    JSONObject().put("responseMimeType", "application/json")
+                )
 
             val body = payload.toString().toRequestBody(
                 "application/json".toMediaType()
@@ -80,15 +91,21 @@ class AiQuestionClient(
                     "https://generativelanguage.googleapis.com/" +
                             "v1beta/models/$model:generateContent"
                 )
-                .header("x-goog-api-key", apiKey)
+                .header("x-goog-api-key", apiKey.trim())
                 .post(body)
                 .build()
 
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return null
+                if (!response.isSuccessful) {
+                    lastError = "HTTP ${response.code}"
+                    return null
+                }
 
                 val responseJson = JSONObject(
-                    response.body?.string() ?: return null
+                    response.body?.string() ?: run {
+                        lastError = "Empty response body"
+                        return null
+                    }
                 )
 
                 val rawText = responseJson
@@ -107,12 +124,15 @@ class AiQuestionClient(
                     .trim()
 
                 if (AiJsonValidator.validate(text)) {
+                    lastError = null
                     text
                 } else {
+                    lastError = "AI JSON validation failed"
                     null
                 }
             }
         } catch (e: Exception) {
+            lastError = e.message ?: "Network timeout"
             null
         }
     }

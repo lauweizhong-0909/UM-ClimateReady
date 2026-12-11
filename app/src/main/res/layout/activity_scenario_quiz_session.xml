@@ -73,10 +73,22 @@
                         android:id="@+id/tvSessionTypeBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_pill_rounded"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
                         android:text="[THEORY]"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSessionOriginBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_rounded"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:text="✨ AI"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>

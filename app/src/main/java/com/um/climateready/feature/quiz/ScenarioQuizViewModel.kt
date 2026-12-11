@@ -211,22 +211,18 @@ class ScenarioQuizViewModel : ViewModel() {
 
         /**
          * Splits 8 unique questions for Standard AI Quiz:
-         * 3 seeds for live AI generation (prioritizing dominant live hazard) + 5 offline bank items.
+         * ALL 3 AI seeds + ALL 5 Bank items strictly follow the active live dominantHazard focus theme.
          */
         fun selectAiQuizBankSplit(
             bank: List<ScenarioQuestion>,
             dominantHazard: String
         ): Pair<List<ScenarioQuestion>, List<ScenarioQuestion>> {
-            val primary = bank.filter { it.category == dominantHazard }.shuffled()
-            val others = bank.filter { it.category != dominantHazard }.shuffled()
+            val matching = bank.filter { it.category == dominantHazard }.shuffled()
+            val fallbackOthers = bank.filter { it.category != dominantHazard }.shuffled()
+            val orderedPool = matching + fallbackOthers
 
-            val aiSeeds = (primary.take(2) + others.take(1)).let { list ->
-                if (list.size >= AI_GENERATED_COUNT) list.take(AI_GENERATED_COUNT)
-                else (list + bank.filterNot { it in list }.shuffled()).take(AI_GENERATED_COUNT)
-            }
-            val aiSeedIds = aiSeeds.map { it.id }.toSet()
-            val bankPool = bank.filter { it.id !in aiSeedIds }.shuffled()
-            val bankItems = bankPool.take(AI_BANK_COUNT)
+            val aiSeeds = orderedPool.take(AI_GENERATED_COUNT)
+            val bankItems = orderedPool.drop(AI_GENERATED_COUNT).take(AI_BANK_COUNT)
             return aiSeeds to bankItems
         }
 

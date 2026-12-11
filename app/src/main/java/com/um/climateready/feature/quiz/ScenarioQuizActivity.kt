@@ -145,6 +145,19 @@ class ScenarioQuizActivity : AppCompatActivity() {
             ColorStateList.valueOf(typeBgColor)
         )
 
+        // Live AI vs Offline Bank origin badge
+        val (originLabel, originTextColor, originBgColor) = if (question.isAiGenerated) {
+            Triple("✨ AI LIVE", Color.parseColor("#00695C"), Color.parseColor("#E0F2F1"))
+        } else {
+            Triple("📚 BANK", Color.parseColor("#455A64"), Color.parseColor("#ECEFF1"))
+        }
+        binding.tvSessionOriginBadge.text = originLabel
+        binding.tvSessionOriginBadge.setTextColor(originTextColor)
+        ViewCompat.setBackgroundTintList(
+            binding.tvSessionOriginBadge,
+            ColorStateList.valueOf(originBgColor)
+        )
+
         binding.tvSessionQuestionBody.text = question.question
         binding.tvSessionTextA.text = question.options["A"].orEmpty()
         binding.tvSessionTextB.text = question.options["B"].orEmpty()

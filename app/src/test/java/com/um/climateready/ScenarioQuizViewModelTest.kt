@@ -1,5 +1,7 @@
 package com.um.climateready
 
+import com.um.climateready.core.model.Option
+import com.um.climateready.core.model.ScenarioQuestion
 import com.um.climateready.feature.quiz.QuizUiQuestion
 import com.um.climateready.feature.quiz.ScenarioQuizViewModel
 import org.junit.Assert.assertEquals
@@ -97,5 +99,38 @@ class ScenarioQuizViewModelTest {
             assertTrue(vm.addQuestion(sampleQuestion(i, "A")))
         }
         assertFalse(vm.addQuestion(sampleQuestion(9, "A")))
+    }
+
+    @Test
+    fun testAiQuizBankSplitStrictlyFollowsDominantFocusTheme() {
+        val dummyOptions = listOf(
+            Option("A", "Opt A"),
+            Option("B", "Opt B"),
+            Option("C", "Opt C"),
+            Option("D", "Opt D")
+        )
+        val bank = listOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY").flatMap { cat ->
+            (1..10).map { idx ->
+                ScenarioQuestion(
+                    id = "${cat}_$idx",
+                    category = cat,
+                    categoryOrder = idx,
+                    isCampusSpecific = false,
+                    scenario = "Scenario $cat #$idx",
+                    options = dummyOptions,
+                    correctOptionId = "A",
+                    explanation = "Explanation $cat #$idx",
+                    relatedLearningUnitId = "RAIN_01"
+                )
+            }
+        }
+
+        val (aiSeeds, bankItems) = ScenarioQuizViewModel.selectAiQuizBankSplit(bank, "HEAVY_RAIN")
+        assertEquals(3, aiSeeds.size)
+        assertEquals(5, bankItems.size)
+
+        val allIds = (aiSeeds + bankItems).map { it.id }.toSet()
+        assertEquals(8, allIds.size)
+        assertTrue((aiSeeds + bankItems).all { it.category == "HEAVY_RAIN" })
     }
 }
