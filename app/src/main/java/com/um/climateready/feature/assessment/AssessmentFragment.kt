@@ -107,12 +107,13 @@ class AssessmentFragment : Fragment() {
     }
 
     private fun bindPreAssessmentCard(pre: AssessmentAttempt?) {
+        val hasDraft = viewModel.hasDraft(ScoringEngine.TYPE_PRE)
         if (pre == null) {
-            binding.tvPreStatusBadge.text = "Not Taken"
+            binding.tvPreStatusBadge.text = if (hasDraft) "In Progress" else "Not Taken"
             applyPillColors(binding.tvPreStatusBadge, R.color.score_yellow, R.color.score_yellow_container)
             binding.layoutPreCategoryChips.visibility = View.GONE
             binding.btnViewPreResults.visibility = View.GONE
-            binding.btnLaunchQuiz.text = "Start Pre-Assessment"
+            binding.btnLaunchQuiz.text = if (hasDraft) "Resume Pre-Assessment" else "Start Pre-Assessment"
             return
         }
 
@@ -126,7 +127,7 @@ class AssessmentFragment : Fragment() {
         bindMiniCategoryChip(binding.tvPreHazeChip, "Haze", pre.hazeScore)
 
         binding.btnViewPreResults.visibility = View.VISIBLE
-        binding.btnLaunchQuiz.text = "Retake Pre-Assessment"
+        binding.btnLaunchQuiz.text = if (hasDraft) "Resume Pre-Assessment" else "Retake Pre-Assessment"
     }
 
     private fun bindMiniCategoryChip(view: TextView, label: String, score: Int) {
@@ -165,6 +166,7 @@ class AssessmentFragment : Fragment() {
         setRequirementColor(binding.tvReqHaze, unlock.completedHaze >= unlock.requiredPerCategory)
 
         if (unlock.isUnlocked) {
+            val hasPostDraft = viewModel.hasDraft(ScoringEngine.TYPE_POST)
             binding.btnLaunchPostQuiz.isEnabled = true
             binding.btnLaunchPostQuiz.alpha = 1f
             binding.btnGoToLearning.visibility = View.GONE
@@ -174,12 +176,16 @@ class AssessmentFragment : Fragment() {
                 binding.tvPostStatusBadge.text = "Score: ${post.totalScore} / 9"
                 applyPillColors(binding.tvPostStatusBadge, band.textColorRes, band.containerColorRes)
                 binding.btnViewPostResults.visibility = View.VISIBLE
-                binding.btnLaunchPostQuiz.text = "Retake Post-Assessment"
+                binding.btnLaunchPostQuiz.text = if (hasPostDraft) "Resume Post-Assessment" else "Retake Post-Assessment"
             } else {
-                binding.tvPostStatusBadge.text = "Unlocked"
-                applyPillColors(binding.tvPostStatusBadge, R.color.score_green, R.color.score_green_container)
+                binding.tvPostStatusBadge.text = if (hasPostDraft) "In Progress" else "Unlocked"
+                applyPillColors(
+                    binding.tvPostStatusBadge,
+                    if (hasPostDraft) R.color.score_yellow else R.color.score_green,
+                    if (hasPostDraft) R.color.score_yellow_container else R.color.score_green_container
+                )
                 binding.btnViewPostResults.visibility = View.GONE
-                binding.btnLaunchPostQuiz.text = "Start Post-Assessment"
+                binding.btnLaunchPostQuiz.text = if (hasPostDraft) "Resume Post-Assessment" else "Start Post-Assessment"
             }
         } else {
             binding.tvPostStatusBadge.text = "Locked"

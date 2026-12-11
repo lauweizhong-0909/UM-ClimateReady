@@ -248,6 +248,10 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
                 getString(R.string.learning_toast_incomplete, unit.title)
             }
             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+
+            if (newState) {
+                dismiss()
+            }
         }
     }
 

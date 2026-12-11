@@ -13,6 +13,13 @@ import com.um.climateready.core.util.PostTestUnlockStatus
 import com.um.climateready.core.util.ScoringEngine
 import java.util.UUID
 
+data class AssessmentDraft(
+    val assessmentType: String,
+    val currentIndex: Int,
+    val answers: Map<String, String>,
+    val startedAt: Long
+)
+
 class AssessmentRepository(context: Context) {
 
     private val appContext = context.applicationContext
@@ -104,6 +111,43 @@ class AssessmentRepository(context: Context) {
         )
     }
 
+    fun saveDraft(
+        assessmentType: String,
+        currentIndex: Int,
+        answers: Map<String, String>,
+        startedAt: Long
+    ) {
+        val draft = AssessmentDraft(
+            assessmentType = assessmentType,
+            currentIndex = currentIndex,
+            answers = answers,
+            startedAt = startedAt
+        )
+        prefs.edit().putString(draftKey(assessmentType), gson.toJson(draft)).apply()
+    }
+
+    fun getDraft(assessmentType: String): AssessmentDraft? {
+        val raw = prefs.getString(draftKey(assessmentType), null) ?: return null
+        return try {
+            gson.fromJson(raw, AssessmentDraft::class.java)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun hasDraft(assessmentType: String): Boolean {
+        val draft = getDraft(assessmentType) ?: return false
+        return draft.answers.isNotEmpty() || draft.currentIndex > 0
+    }
+
+    fun clearDraft(assessmentType: String) {
+        prefs.edit().remove(draftKey(assessmentType)).apply()
+    }
+
+    private fun draftKey(assessmentType: String): String {
+        return if (assessmentType == ScoringEngine.TYPE_POST) KEY_DRAFT_POST else KEY_DRAFT_PRE
+    }
+
     private fun readAttempt(key: String): AssessmentAttempt? {
         val raw = prefs.getString(key, null) ?: return null
         return try {
@@ -117,5 +161,7 @@ class AssessmentRepository(context: Context) {
         private const val PREFS_NAME = "um_climate_assessment_prefs"
         private const val KEY_LATEST_PRE = "latest_pre_attempt_json"
         private const val KEY_LATEST_POST = "latest_post_attempt_json"
+        private const val KEY_DRAFT_PRE = "draft_pre_attempt_json"
+        private const val KEY_DRAFT_POST = "draft_post_attempt_json"
     }
 }
