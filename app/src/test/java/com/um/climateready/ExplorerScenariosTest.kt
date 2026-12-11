@@ -40,4 +40,30 @@ class ExplorerScenariosTest {
             ExplorerScenarios.summaryFor("5.0")
         )
     }
+
+    @Test
+    fun `greenhouse walkthrough has exactly six ordered steps`() {
+        val steps = ExplorerScenarios.greenhouseSteps
+        assertEquals(6, steps.size)
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), steps.map { it.stepNumber })
+        steps.forEach { step ->
+            assertTrue(step.title.isNotBlank())
+            assertTrue(step.description.isNotBlank())
+            assertTrue(step.physicsHighlight.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `structured warming details escalate severity from 1_5 to 2_0 to 3_0`() {
+        val d15 = ExplorerScenarios.detailsFor("1.5")
+        val d20 = ExplorerScenarios.detailsFor("2.0")
+        val d30 = ExplorerScenarios.detailsFor("3.0")
+
+        assertEquals(4, d15.impacts.size)
+        assertEquals(4, d20.impacts.size)
+        assertEquals(4, d30.impacts.size)
+        assertTrue(d15.riskLevel < d20.riskLevel && d20.riskLevel < d30.riskLevel)
+        assertTrue(d15.impacts.first().severityPercent < d20.impacts.first().severityPercent)
+        assertTrue(d20.impacts.first().severityPercent < d30.impacts.first().severityPercent)
+    }
 }
