@@ -4,6 +4,8 @@ import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.feature.quiz.AiQuestionClient
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -100,5 +102,48 @@ class EnvironmentAndAiClientTest {
         assertTrue(summary.contains("Humidity 76%"))
         assertTrue(summary.contains("Rain 1.2 mm"))
         assertTrue(summary.contains("PM2.5 19 µg/m³"))
+    }
+
+    @Test
+    fun mapWmoWeatherCode_mapsExpectedConditionsAndIcons() {
+        assertEquals("Clear Sky" to "☀️", EnvironmentRepository.mapWmoWeatherCode(0))
+        assertEquals("Partly Cloudy" to "⛅", EnvironmentRepository.mapWmoWeatherCode(2))
+        assertEquals("Rain Showers" to "🌧️", EnvironmentRepository.mapWmoWeatherCode(61))
+        assertEquals("Thunderstorm" to "⛈️", EnvironmentRepository.mapWmoWeatherCode(95))
+    }
+
+    @Test
+    fun parseHourlyForecast_extractsUpcomingSixSlotsAndBuildsSummary() {
+        val times = JSONArray()
+        val temps = JSONArray()
+        val rainProbs = JSONArray()
+        val codes = JSONArray()
+        for (h in 10..23) {
+            times.put(String.format("2026-12-11T%02d:00", h))
+            temps.put(28.0 + (h % 5))
+            rainProbs.put(if (h >= 16) 80 else 25)
+            codes.put(if (h >= 16) 95 else 2)
+        }
+
+        val json = JSONObject().put(
+            "hourly",
+            JSONObject()
+                .put("time", times)
+                .put("temperature_2m", temps)
+                .put("precipitation_probability", rainProbs)
+                .put("weather_code", codes)
+        )
+
+        val forecast = EnvironmentRepository.parseHourlyForecast(json, "2026-12-11T12:15")
+        assertEquals(6, forecast.size)
+        assertEquals("12:00", forecast.first().timeLabel)
+        assertEquals("22:00", forecast.last().timeLabel)
+        assertEquals("Thunderstorm", forecast[2].weatherCondition)
+        assertEquals(80, forecast[2].rainProbability)
+
+        val summary = EnvironmentRepository.buildForecastSummary(forecast)
+        assertTrue(summary.contains("12h Prediction:"))
+        assertTrue(summary.contains("Peak rain 80%"))
+        assertTrue(summary.contains("Thunderstorm"))
     }
 }
