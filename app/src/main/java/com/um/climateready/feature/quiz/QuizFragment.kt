@@ -5,20 +5,31 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.BuildConfig
+import com.um.climateready.R
 import com.um.climateready.core.database.AssetDataManager
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
 import com.um.climateready.data.repository.EnvironmentRepository
+import com.um.climateready.data.repository.QuizHistoryEntry
+import com.um.climateready.data.repository.QuizHistoryRepository
 import com.um.climateready.databinding.FragmentQuizBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 class QuizFragment : Fragment() {
 
@@ -27,6 +38,7 @@ class QuizFragment : Fragment() {
 
     private val viewModel: ScenarioQuizViewModel by activityViewModels()
     private lateinit var environmentRepository: EnvironmentRepository
+    private lateinit var quizHistoryRepository: QuizHistoryRepository
     private var currentEnvStatus: EnvironmentalStatus? = null
 
     private val aiClient = AiQuestionClient(
@@ -45,6 +57,7 @@ class QuizFragment : Fragment() {
             inflater, container, false
         )
         environmentRepository = EnvironmentRepository(requireContext())
+        quizHistoryRepository = QuizHistoryRepository(requireContext())
         return binding.root
     }
 
@@ -56,6 +69,7 @@ class QuizFragment : Fragment() {
 
         renderEnvironmentalStatus(environmentRepository.fetchEnvironmentalStatus())
         refreshLiveWeather()
+        renderQuizHistory()
 
         binding.btnRefreshLiveWeather.setOnClickListener {
             refreshLiveWeather(showToast = true)
@@ -360,7 +374,24 @@ class QuizFragment : Fragment() {
     }
 
     private fun finishQuiz(showToast: Boolean = true) {
+        val wasAlreadyCompleted = viewModel.isCompleted
         viewModel.markCompleted()
+
+        if (!wasAlreadyCompleted) {
+            val env = currentEnvStatus ?: environmentRepository.fetchEnvironmentalStatus()
+            val entry = QuizHistoryEntry(
+                id = UUID.randomUUID().toString(),
+                completedAt = System.currentTimeMillis(),
+                score = viewModel.score,
+                totalQuestions = viewModel.totalQuestions,
+                weatherSnapshot = "${env.weatherIcon} ${env.weatherCondition} • ${env.readingValue}",
+                hazardFocus = EnvironmentRepository.hazardDisplayName(env.dominantHazardCategory),
+                questions = viewModel.getRoundReviews()
+            )
+            quizHistoryRepository.saveEntry(entry)
+            renderQuizHistory()
+        }
+
         binding.tvProgress.text = "Quiz Completed!"
         binding.tvQuestion.text =
             "Your Score: ${viewModel.score} / 3"
@@ -374,10 +405,131 @@ class QuizFragment : Fragment() {
         if (showToast) {
             Toast.makeText(
                 requireContext(),
-                "Quiz completed!",
+                "Quiz completed! Saved to history.",
                 Toast.LENGTH_SHORT
             ).show()
         }
+    }
+
+    private fun renderQuizHistory() {
+        if (_binding == null) return
+        val history = quizHistoryRepository.getHistory()
+        if (history.isEmpty()) {
+            binding.cardQuizHistory.visibility = View.GONE
+            return
+        }
+
+        binding.cardQuizHistory.visibility = View.VISIBLE
+        val bestScore = history.maxOf { it.score }
+        binding.tvQuizHistoryHeader.text =
+            "Past Quizzes (${history.size}) • Best: $bestScore / 3"
+
+        val container = binding.containerQuizHistory
+        container.removeAllViews()
+
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
+
+        history.forEachIndexed { idx, entry ->
+            val card = MaterialCardView(ctx).apply {
+                radius = 10f * density
+                cardElevation = 0f
+                strokeWidth = (1 * density).toInt()
+                strokeColor = ContextCompat.getColor(ctx, R.color.divider_line)
+                setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.bg_light))
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (idx > 0) topMargin = (8 * density).toInt()
+                }
+                setOnClickListener { showHistoryReviewDialog(entry) }
+            }
+
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                val pad = (12 * density).toInt()
+                setPadding(pad, pad, pad, pad)
+            }
+
+            val topLine = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+
+            val tvTitle = TextView(ctx).apply {
+                text = "Round #${history.size - idx} • ${dateFormat.format(Date(entry.completedAt))}"
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val scoreColorRes = when {
+                entry.score >= 3 -> R.color.score_green
+                entry.score == 2 -> R.color.score_yellow
+                else -> R.color.score_red
+            }
+            val tvScore = TextView(ctx).apply {
+                text = "${entry.score} / ${entry.totalQuestions}"
+                setTextColor(ContextCompat.getColor(ctx, scoreColorRes))
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+
+            topLine.addView(tvTitle)
+            topLine.addView(tvScore)
+
+            val tvMeta = TextView(ctx).apply {
+                text = "${entry.hazardFocus} • ${entry.weatherSnapshot}"
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                textSize = 12f
+                maxLines = 2
+                setPadding(0, (4 * density).toInt(), 0, 0)
+            }
+
+            row.addView(topLine)
+            row.addView(tvMeta)
+            card.addView(row)
+            container.addView(card)
+        }
+    }
+
+    private fun showHistoryReviewDialog(entry: QuizHistoryEntry) {
+        val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+        val body = buildString {
+            append("Score: ${entry.score} / ${entry.totalQuestions}\n")
+            append("Focus: ${entry.hazardFocus}\n")
+            append("Weather: ${entry.weatherSnapshot}\n")
+            append("Completed: ${dateFormat.format(Date(entry.completedAt))}\n\n")
+
+            if (entry.questions.isEmpty()) {
+                append("Question details were not recorded for this round.")
+            } else {
+                entry.questions.forEachIndexed { idx, q ->
+                    val mark = if (q.isCorrect) "✅ Correct" else "❌ Incorrect"
+                    append("Q${idx + 1}. ${q.question}\n")
+                    append("Your answer: ${q.selectedAnswer}. ${q.selectedOptionText} ($mark)\n")
+                    if (!q.isCorrect) {
+                        append("Correct answer: ${q.correctAnswer}. ${q.correctOptionText}\n")
+                    }
+                    if (q.explanation.isNotBlank()) {
+                        append("Explanation: ${q.explanation}\n")
+                    }
+                    if (idx < entry.questions.lastIndex) {
+                        append("\n────────────────────\n\n")
+                    }
+                }
+            }
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Quiz Review (${entry.score}/${entry.totalQuestions})")
+            .setMessage(body)
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     override fun onDestroyView() {

@@ -2,6 +2,7 @@
 package com.um.climateready.feature.quiz
 
 import androidx.lifecycle.ViewModel
+import com.um.climateready.data.repository.QuizQuestionReview
 
 data class QuizUiQuestion(
     val question: String,
@@ -16,6 +17,7 @@ class ScenarioQuizViewModel : ViewModel() {
 
     private val questions = mutableListOf<QuizUiQuestion>()
     private val seenSeedIds = mutableSetOf<String>()
+    private val roundReviews = mutableListOf<QuizQuestionReview>()
 
     var currentQuestionIndex = 0
         private set
@@ -68,8 +70,23 @@ class ScenarioQuizViewModel : ViewModel() {
             score++
         }
 
+        roundReviews.add(
+            QuizQuestionReview(
+                question = question.question,
+                selectedAnswer = answer,
+                selectedOptionText = question.options[answer].orEmpty(),
+                correctAnswer = question.correctAnswer,
+                correctOptionText = question.options[question.correctAnswer].orEmpty(),
+                isCorrect = isCorrect,
+                explanation = question.explanation,
+                category = question.category
+            )
+        )
+
         return isCorrect
     }
+
+    fun getRoundReviews(): List<QuizQuestionReview> = roundReviews.toList()
 
     fun getExplanation(): String? {
         if (selectedAnswer == null) return null
@@ -100,6 +117,7 @@ class ScenarioQuizViewModel : ViewModel() {
 
     fun resetQuiz() {
         questions.clear()
+        roundReviews.clear()
         currentQuestionIndex = 0
         selectedAnswer = null
         score = 0
