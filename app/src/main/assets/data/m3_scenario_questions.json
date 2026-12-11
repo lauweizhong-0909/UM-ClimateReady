@@ -27,7 +27,7 @@
     "explanation": "PJ Gate represents a natural localized depression prone to surface runoff accumulation; students should route through elevated internal campus roads.",
     "relatedLearningUnitId": "RAIN_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_rain_flood"
+    "imageAsset": "ic_quiz_sq_rain_01"
   },
   {
     "id": "SQ_RAIN_02",
@@ -627,7 +627,7 @@
     "explanation": "Shaded canopy routes reduce radiant heat absorption by up to 10–15°C compared to open, unshaded asphalt pavements.",
     "relatedLearningUnitId": "HEAT_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_walkway"
+    "imageAsset": "ic_quiz_sq_heat_01"
   },
   {
     "id": "SQ_HEAT_02",
@@ -927,7 +927,7 @@
     "explanation": "Depressed gag reflexes in unconscious patients allow fluids to enter the trachea and pulmonary tree; prioritize active external cooling.",
     "relatedLearningUnitId": "HEAT_02",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_heat_walkway"
+    "imageAsset": "ic_quiz_sq_heat_11"
   },
   {
     "id": "SQ_HEAT_12",
@@ -1227,7 +1227,7 @@
     "explanation": "Fine particulate matter (PM2.5) bypasses loose surgical masks; certified respirators create an electrostatic seal that traps sub- micron aerosols.",
     "relatedLearningUnitId": "HAZE_04",
     "questionType": "SITUATION",
-    "imageAsset": "ic_quiz_haze_mask"
+    "imageAsset": "ic_quiz_sq_haze_01"
   },
   {
     "id": "SQ_HAZE_02",
@@ -1527,7 +1527,7 @@
     "explanation": "Peatlands contain meters-deep organic biomass that undergoes low-temperature, incomplete smoldering combustion, emitting immense particulate loads.",
     "relatedLearningUnitId": "HAZE_01",
     "questionType": "THEORY",
-    "imageAsset": "ic_quiz_haze_theory"
+    "imageAsset": "ic_quiz_sq_haze_11"
   },
   {
     "id": "SQ_HAZE_12",

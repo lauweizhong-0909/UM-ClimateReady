@@ -16,6 +16,11 @@ object QuizVisualMapper {
         questionType: QuestionType = QuestionType.SITUATION
     ): Int {
         return when (imageAsset?.trim()) {
+            "ic_quiz_sq_rain_01" -> R.drawable.ic_quiz_sq_rain_01
+            "ic_quiz_sq_heat_01" -> R.drawable.ic_quiz_sq_heat_01
+            "ic_quiz_sq_heat_11" -> R.drawable.ic_quiz_sq_heat_11
+            "ic_quiz_sq_haze_01" -> R.drawable.ic_quiz_sq_haze_01
+            "ic_quiz_sq_haze_11" -> R.drawable.ic_quiz_sq_haze_11
             "ic_quiz_rain_flood" -> R.drawable.ic_quiz_rain_flood
             "ic_quiz_rain_drain" -> R.drawable.ic_quiz_rain_drain
             "ic_quiz_rain_theory" -> R.drawable.ic_quiz_rain_theory
