@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.um.climateready.BuildConfig
 import com.um.climateready.core.database.AssetDataManager
@@ -25,7 +25,7 @@ class QuizFragment : Fragment() {
     private var _binding: FragmentQuizBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: ScenarioQuizViewModel by viewModels()
+    private val viewModel: ScenarioQuizViewModel by activityViewModels()
     private lateinit var environmentRepository: EnvironmentRepository
     private var currentEnvStatus: EnvironmentalStatus? = null
 
@@ -62,7 +62,11 @@ class QuizFragment : Fragment() {
         }
 
         binding.btnStartScenarioQuiz.setOnClickListener {
-            startQuiz()
+            startQuiz(isNextRound = false)
+        }
+
+        binding.btnAskMoreQuestions.setOnClickListener {
+            startQuiz(isNextRound = true)
         }
 
         binding.btnSubmitAnswer.setOnClickListener {
@@ -165,7 +169,7 @@ class QuizFragment : Fragment() {
         }
     }
 
-    private fun startQuiz() {
+    private fun startQuiz(isNextRound: Boolean = false) {
         val dataManager =
             AssetDataManager.getInstance(requireContext())
 
@@ -173,12 +177,20 @@ class QuizFragment : Fragment() {
         val env = currentEnvStatus ?: environmentRepository.fetchEnvironmentalStatus()
         val dominantHazard = env.dominantHazardCategory
 
-        val primaryPool = scenarios.filter { it.category == dominantHazard }.shuffled()
-        val otherPool = scenarios.filter { it.category != dominantHazard }.shuffled()
+        val seenIds = viewModel.getSeenSeedIds()
+        var unseenScenarios = scenarios.filter { it.id !in seenIds }
+        if (unseenScenarios.size < 3) {
+            viewModel.clearSeenSeedIds()
+            unseenScenarios = scenarios
+        }
 
-        val selectedQuestions = (primaryPool.take(2) + otherPool.take(1)).ifEmpty {
-            scenarios.shuffled().take(3)
-        }.take(3)
+        val primaryPool = unseenScenarios.filter { it.category == dominantHazard }.shuffled()
+        val otherPool = unseenScenarios.filter { it.category != dominantHazard }.shuffled()
+
+        val selectedQuestions = (primaryPool.take(2) + otherPool.take(1)).let { picked ->
+            if (picked.size >= 3) picked.take(3)
+            else (picked + unseenScenarios.filterNot { it in picked }.shuffled()).take(3)
+        }
 
         if (selectedQuestions.size < 3) {
             Toast.makeText(
@@ -189,9 +201,10 @@ class QuizFragment : Fragment() {
             return
         }
 
-        binding.btnStartScenarioQuiz.isEnabled = false
-        val originalText = binding.btnStartScenarioQuiz.text
-        binding.btnStartScenarioQuiz.text = "Generating situation quiz..."
+        val activeButton = if (isNextRound) binding.btnAskMoreQuestions else binding.btnStartScenarioQuiz
+        activeButton.isEnabled = false
+        val originalText = activeButton.text
+        activeButton.text = if (isNextRound) "Loading 3 more questions..." else "Generating situation quiz..."
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -233,21 +246,26 @@ class QuizFragment : Fragment() {
                     }
                 }
 
+                viewModel.markSeedIdsUsed(selectedQuestions.map { it.id })
                 viewModel.resetQuiz()
 
                 questions.forEach {
                     viewModel.addQuestion(it)
                 }
 
-                binding.introCard.visibility = View.GONE
-                binding.quizContainer.visibility = View.VISIBLE
-                binding.rgAnswers.visibility = View.VISIBLE
+                if (_binding != null) {
+                    binding.introCard.visibility = View.GONE
+                    binding.quizContainer.visibility = View.VISIBLE
+                    binding.rgAnswers.visibility = View.VISIBLE
+                    binding.btnAskMoreQuestions.visibility = View.GONE
 
-                displayQuestion()
+                    displayQuestion()
+                }
             } finally {
-                _binding?.btnStartScenarioQuiz?.apply {
-                    isEnabled = true
-                    text = originalText
+                _binding?.let { b ->
+                    val btn = if (isNextRound) b.btnAskMoreQuestions else b.btnStartScenarioQuiz
+                    btn.isEnabled = true
+                    btn.text = originalText
                 }
             }
         }
@@ -279,9 +297,11 @@ class QuizFragment : Fragment() {
             it.isEnabled = true
         }
 
+        binding.rgAnswers.visibility = View.VISIBLE
         binding.btnSubmitAnswer.visibility = View.VISIBLE
         binding.tvExplanation.visibility = View.GONE
         binding.btnNextQuestion.visibility = View.GONE
+        binding.btnAskMoreQuestions.visibility = View.GONE
     }
 
     private fun submitAnswer() {
@@ -349,6 +369,7 @@ class QuizFragment : Fragment() {
         binding.tvExplanation.visibility = View.GONE
         binding.btnSubmitAnswer.visibility = View.GONE
         binding.btnNextQuestion.visibility = View.GONE
+        binding.btnAskMoreQuestions.visibility = View.VISIBLE
 
         if (showToast) {
             Toast.makeText(

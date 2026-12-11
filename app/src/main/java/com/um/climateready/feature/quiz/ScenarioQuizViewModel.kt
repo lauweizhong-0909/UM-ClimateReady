@@ -15,6 +15,7 @@ data class QuizUiQuestion(
 class ScenarioQuizViewModel : ViewModel() {
 
     private val questions = mutableListOf<QuizUiQuestion>()
+    private val seenSeedIds = mutableSetOf<String>()
 
     var currentQuestionIndex = 0
         private set
@@ -28,7 +29,20 @@ class ScenarioQuizViewModel : ViewModel() {
     var isCompleted = false
         private set
 
+    var roundsCompleted = 0
+        private set
+
     val totalQuestions = 3
+
+    fun getSeenSeedIds(): Set<String> = seenSeedIds.toSet()
+
+    fun markSeedIdsUsed(ids: Collection<String>) {
+        seenSeedIds.addAll(ids)
+    }
+
+    fun clearSeenSeedIds() {
+        seenSeedIds.clear()
+    }
 
     fun addQuestion(question: QuizUiQuestion): Boolean {
         if (questions.size >= totalQuestions) return false
@@ -78,6 +92,9 @@ class ScenarioQuizViewModel : ViewModel() {
     }
 
     fun markCompleted() {
+        if (!isCompleted) {
+            roundsCompleted++
+        }
         isCompleted = true
     }
 
