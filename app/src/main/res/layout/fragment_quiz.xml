@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="AI Scenario Quiz"
+            android:text="AI Scenario Quiz &amp; Practice"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -25,11 +25,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Module 3 • Live Weather-Driven Challenges with Safe Fallback"
+            android:text="Module 3 • JPJ Undang-Undang Style • No Timer"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
-        <!-- Live Campus Weather & Situation Card -->
+        <!-- Live Campus Weather & 12h Prediction Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardLiveSituation"
             android:layout_width="match_parent"
@@ -85,7 +85,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -136,8 +136,8 @@
                     android:id="@+id/tvQuizForecastSummary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="12h Prediction: Loading temperature &amp; weather outlook..."
+                    android:layout_marginTop="10dp"
+                    android:text="12h Prediction: Loading..."
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -157,18 +157,19 @@
                     android:textColor="@color/learning_accent_text"
                     android:textSize="13sp"
                     android:textStyle="bold" />
-
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Intro Card -->
+        <!-- ==================== MODE 1: STANDARD AI SCENARIO QUIZ ==================== -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/introCard"
+            android:id="@+id/cardModeAiQuiz"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             app:cardCornerRadius="16dp"
             app:cardElevation="2dp"
+            app:strokeWidth="1.5dp"
+            app:strokeColor="@color/climate_green_primary"
             app:cardBackgroundColor="@color/card_surface">
 
             <LinearLayout
@@ -180,7 +181,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Campus Climate Scenarios"
+                    android:text="🌧️ AI Real-Time Weather Quiz"
                     android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -188,315 +189,170 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:lineSpacingExtra="4dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:text="Test your decision-making in realistic UM climate incidents tailored to today's live weather."
+                    android:text="3 questions generated from live weather data + 5 classic JPJ-style scenarios (8 questions total, no timer, safe offline fallback)."
                     android:textColor="@color/text_secondary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_start_scenario_quiz"
+                    android:id="@+id/btnStartAiQuiz"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Start 3-Scenario Challenge"
+                    android:layout_marginTop="14dp"
+                    android:text="Start AI Quiz (8 Questions)"
                     android:backgroundTint="@color/climate_green_primary"
                     app:cornerRadius="10dp" />
-
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Active Quiz Container -->
-        <LinearLayout
-            android:id="@+id/quizContainer"
+        <!-- ==================== MODE 2: CUSTOM EXTRA PRACTICE ==================== -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardModeCustomPractice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:orientation="vertical"
-            android:visibility="gone">
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/divider_line"
+            app:cardBackgroundColor="@color/card_surface">
 
-            <TextView
-                android:id="@+id/tvProgress"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Question 1 of 3"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <!-- Scenario Badge Extraction ChipGroup (Location, Time, Hazard) -->
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupScenarioBadges"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:chipSpacingHorizontal="6dp"
-                app:chipSpacingVertical="4dp">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBadgeLocation"
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:clickable="false"
-                    android:text="📍 UM Campus"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBadgeTime"
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:clickable="false"
-                    android:text="⏰ 3:30 PM – 6:00 PM"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBadgeHazard"
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:clickable="false"
-                    android:text="⚠️ Heavy Rain"
-                    android:textSize="11sp" />
-            </com.google.android.material.chip.ChipGroup>
-
-            <!-- Narrative Card (strokeWidth=1dp, clean MD3 padding) -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/divider_line"
-                app:cardBackgroundColor="@color/card_surface">
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <TextView
-                    android:id="@+id/tvQuestion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="16dp"
+                    android:text="🎯 Custom Extra Practice"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:lineSpacingExtra="4dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:text="Scenario question"
+                    android:text="Practice unlimited questions from the 60-item offline JPJ question bank. Instant loading, zero network latency."
+                    android:textColor="@color/text_secondary" />
+
+                <!-- Quantity Selector -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Question Quantity"
                     android:textColor="@color/text_primary"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- MD3 Interactive Choice Cards (A, B, C, D) -->
-            <LinearLayout
-                android:id="@+id/layoutChoiceCards"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="vertical">
-
-                <!-- Choice Card A -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardChoiceA"
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupPracticeQty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/divider_line"
-                    app:cardBackgroundColor="@color/card_surface">
+                    android:layout_marginTop="6dp"
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipQty1"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="14dp">
+                        android:text="1" />
 
-                        <TextView
-                            android:id="@+id/tvChoiceBadgeA"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_pill_rounded"
-                            android:backgroundTint="@color/climate_green_primary"
-                            android:text="A"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipQty3"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="3" />
 
-                        <TextView
-                            android:id="@+id/tvChoiceTextA"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:lineSpacingExtra="4dp"
-                            android:textAppearance="?attr/textAppearanceBodyMedium"
-                            android:textColor="@color/text_primary" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipQty5"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="5" />
 
-                <!-- Choice Card B -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardChoiceB"
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipQty8"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="8" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipQty10"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="10" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <!-- Focus Themes Multi-Select -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Focus Themes (Select at least 1)"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbThemeRain"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/divider_line"
-                    app:cardBackgroundColor="@color/card_surface">
+                    android:checked="true"
+                    android:text="🌧️ Heavy Rain &amp; Flooding"
+                    android:textColor="@color/text_primary" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="14dp">
-
-                        <TextView
-                            android:id="@+id/tvChoiceBadgeB"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_pill_rounded"
-                            android:backgroundTint="@color/climate_green_primary"
-                            android:text="B"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvChoiceTextB"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:lineSpacingExtra="4dp"
-                            android:textAppearance="?attr/textAppearanceBodyMedium"
-                            android:textColor="@color/text_primary" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Choice Card C -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardChoiceC"
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbThemeHeat"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/divider_line"
-                    app:cardBackgroundColor="@color/card_surface">
+                    android:checked="true"
+                    android:text="🌡️ Extreme Heat"
+                    android:textColor="@color/text_primary" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="14dp">
-
-                        <TextView
-                            android:id="@+id/tvChoiceBadgeC"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_pill_rounded"
-                            android:backgroundTint="@color/climate_green_primary"
-                            android:text="C"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvChoiceTextC"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:lineSpacingExtra="4dp"
-                            android:textAppearance="?attr/textAppearanceBodyMedium"
-                            android:textColor="@color/text_primary" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Choice Card D -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardChoiceD"
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbThemeHaze"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/divider_line"
-                    app:cardBackgroundColor="@color/card_surface">
+                    android:checked="true"
+                    android:text="🌫️ Haze &amp; Air Quality"
+                    android:textColor="@color/text_primary" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="14dp">
+                <!-- Inline Validation Error -->
+                <TextView
+                    android:id="@+id/tvValidationError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/score_red"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/tvChoiceBadgeD"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_pill_rounded"
-                            android:backgroundTint="@color/climate_green_primary"
-                            android:text="D"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvChoiceTextD"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:lineSpacingExtra="4dp"
-                            android:textAppearance="?attr/textAppearanceBodyMedium"
-                            android:textColor="@color/text_primary" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStartCustomPractice"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Start Practice (5 Questions)"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-            <!-- Shown if user dismisses the explanation BottomSheet without clicking Next -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnNextQuestion"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Next Question →"
-                android:backgroundTint="@color/climate_green_primary"
-                app:cornerRadius="10dp"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAskMoreQuestions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Ask 3 More Questions"
-                android:backgroundTint="@color/climate_green_primary"
-                app:cornerRadius="10dp"
-                android:visibility="gone" />
-
-        </LinearLayout>
-
-        <!-- Button to open dedicated Quiz History screen -->
+        <!-- View Quiz History Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnViewQuizHistory"
             style="@style/Widget.Material3.Button.OutlinedButton"

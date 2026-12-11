@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="120dp"
+    android:viewportWidth="200"
+    android:viewportHeight="120">
+    <!-- Sky -->
+    <path android:fillColor="#E3F2FD" android:pathData="M0,0h200v120h-200z" />
+    <!-- Dark storm cloud -->
+    <path android:fillColor="#546E7A" android:pathData="M45,38 C35,38 28,30 30,22 C32,14 42,10 52,14 C58,6 74,6 82,14 C94,10 108,16 108,28 C116,30 116,42 106,42 L45,42 Z" />
+    <!-- JPJ Warning Diamond Sign (Flood Ahead) -->
+    <path android:fillColor="#FBC02D" android:strokeColor="#263238" android:strokeWidth="3" android:pathData="M150,18 L178,46 L150,74 L122,46 Z" />
+    <path android:fillColor="#263238" android:pathData="M148,34h4v14h-4z M148,52h4v4h-4z" />
+    <!-- Road & flood water depth gauge -->
+    <path android:fillColor="#455A64" android:pathData="M0,78h200v42h-200z" />
+    <path android:fillColor="#1E88E5" android:pathData="M0,88 Q25,82 50,88 T100,88 T150,88 T200,88 L200,120 L0,120 Z" />
+    <path android:fillColor="#64B5F6" android:pathData="M0,98 Q25,93 50,98 T100,98 T150,98 T200,98 L200,104 L0,104 Z" />
+    <!-- Rain streaks -->
+    <path android:strokeColor="#1976D2" android:strokeWidth="2.5" android:pathData="M42,48 L36,64 M60,48 L54,64 M78,48 L72,64 M96,48 L90,64" />
+</vector>

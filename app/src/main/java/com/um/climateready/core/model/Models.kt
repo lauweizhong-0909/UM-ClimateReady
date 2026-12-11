@@ -50,6 +50,11 @@ data class LearningUnit(
     val takeawayVisual: LessonVisual? = null
 )
 
+enum class QuestionType {
+    THEORY,
+    SITUATION
+}
+
 data class ScenarioQuestion(
     val id: String,
     val category: String,
@@ -59,7 +64,9 @@ data class ScenarioQuestion(
     val options: List<Option>,
     val correctOptionId: String,
     val explanation: String,
-    val relatedLearningUnitId: String
+    val relatedLearningUnitId: String,
+    val questionType: QuestionType = QuestionType.SITUATION,
+    val imageAsset: String = ""
 )
 
 data class ClimateResource(
