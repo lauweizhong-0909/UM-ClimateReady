@@ -1,5 +1,7 @@
 package com.um.climateready
 
+import com.um.climateready.feature.explorer.ClimateFactors
+import com.um.climateready.feature.explorer.ClimateSimulatorEngine
 import com.um.climateready.feature.explorer.EarthRegionsData
 import com.um.climateready.feature.explorer.ExplorerScenarios
 import com.um.climateready.feature.explorer.RegionGroup
@@ -89,5 +91,29 @@ class ExplorerScenariosTest {
             assertTrue("${region.id} missing human impact", region.humanImpact.isNotBlank())
             assertTrue("${region.id} missing adaptation action", region.adaptationAction.isNotBlank())
         }
+    }
+
+    @Test
+    fun `climate simulator responds monotonically to CO2, methane, deforestation, and clean energy`() {
+        val netZero = ClimateSimulatorEngine.simulate(
+            ClimateFactors(co2Ppm = 350, methanePpm = 1.2, deforestationPercent = 10, cleanEnergyPercent = 90)
+        )
+        val current = ClimateSimulatorEngine.simulate(
+            ClimateFactors(co2Ppm = 420, methanePpm = 1.9, deforestationPercent = 50, cleanEnergyPercent = 35)
+        )
+        val highFossil = ClimateSimulatorEngine.simulate(
+            ClimateFactors(co2Ppm = 610, methanePpm = 3.2, deforestationPercent = 88, cleanEnergyPercent = 10)
+        )
+
+        assertTrue(netZero.globalTempRiseC < current.globalTempRiseC)
+        assertTrue(current.globalTempRiseC < highFossil.globalTempRiseC)
+        assertTrue(netZero.seaLevelRiseMeters < highFossil.seaLevelRiseMeters)
+        assertTrue(netZero.arcticIceRemainingPercent > highFossil.arcticIceRemainingPercent)
+
+        val umRegion = EarthRegionsData.byId("um")
+        val arcticRegion = EarthRegionsData.byId("arctic")
+        val umWarming = ClimateSimulatorEngine.regionalTempRise(current.globalTempRiseC, umRegion.amplificationFactor)
+        val arcticWarming = ClimateSimulatorEngine.regionalTempRise(current.globalTempRiseC, arcticRegion.amplificationFactor)
+        assertTrue("Arctic should amplify warming more than UM", arcticWarming > umWarming)
     }
 }

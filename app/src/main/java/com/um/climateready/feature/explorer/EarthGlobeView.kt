@@ -1,0 +1,647 @@
+package com.um.climateready.feature.explorer
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+
+/**
+ * High-precision 3D Earth Spheroid (oblate globe) rendered natively on Android Canvas.
+ * Projects real geographic (lat, lon) coastlines, 3D graticule, dynamic polar ice caps,
+ * atmospheric thermal halo, and interactive markers for UM, Malaysia, 7 continents, and 5 oceans.
+ */
+class EarthGlobeView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    private data class ProjectedPoint(val x: Float, val y: Float, val z: Float)
+    private data class PinHitTarget(val regionId: String, val x: Float, val y: Float)
+
+    private val density = resources.displayMetrics.density
+
+    // Current view center in degrees (starts focused on UM / Malaysia)
+    private var centerLat: Float = 4f
+    private var centerLon: Float = 102f
+    private var selectedRegionId: String = "um"
+
+    // Live simulation parameters affecting visual state of the Earth
+    private var globalTempRiseC: Double = 1.9
+    private var arcticIcePercent: Int = 68
+
+    private var autoSpinEnabled: Boolean = false
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+    private var downTouchX = 0f
+    private var downTouchY = 0f
+    private var isDragging = false
+
+    private var focusAnimator: ValueAnimator? = null
+    private var onRegionTapped: ((EarthRegionImpact) -> Unit)? = null
+    private val visiblePins = mutableListOf<PinHitTarget>()
+
+    private val autoSpinRunnable = object : Runnable {
+        override fun run() {
+            if (autoSpinEnabled && !isDragging) {
+                centerLon = normalizeLon(centerLon + 0.55f)
+                invalidate()
+                postDelayed(this, 16L)
+            }
+        }
+    }
+
+    // Paints
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(150, 255, 255, 255)
+        style = Paint.Style.FILL
+    }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val oceanPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val graticulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(46, 200, 232, 255)
+        style = Paint.Style.STROKE
+        strokeWidth = 0.85f * density
+    }
+    private val equatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(85, 255, 238, 150)
+        style = Paint.Style.STROKE
+        strokeWidth = 1.1f * density
+    }
+    private val landFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val landStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(135, 220, 255, 220)
+        style = Paint.Style.STROKE
+        strokeWidth = 0.9f * density
+    }
+    private val iceFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(235, 236, 248, 255)
+        style = Paint.Style.FILL
+    }
+    private val thermalOverlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val sphereRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f * density
+    }
+    private val pinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val pinHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val pinRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.6f * density
+        color = Color.WHITE
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 10f * density
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+        setShadowLayer(3f * density, 0f, 1f * density, Color.argb(210, 0, 0, 0))
+    }
+    private val selectedLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 238, 88)
+        textSize = 11.5f * density
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+        setShadowLayer(4f * density, 0f, 1f * density, Color.argb(230, 0, 0, 0))
+    }
+    private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(235, 255, 255, 255)
+        textSize = 10.5f * density
+        isFakeBoldText = true
+    }
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(195, 230, 240, 255)
+        textSize = 9.5f * density
+        textAlign = Paint.Align.CENTER
+    }
+
+    private val bgRect = RectF()
+    private val sphereRect = RectF()
+    private val clipPath = Path()
+    private val polyPath = Path()
+    private val linePath = Path()
+
+    // Deterministic decorative stars (normalized 0..1)
+    private val stars = listOf(
+        0.08f to 0.14f, 0.15f to 0.28f, 0.22f to 0.10f, 0.85f to 0.15f,
+        0.91f to 0.26f, 0.78f to 0.08f, 0.11f to 0.76f, 0.88f to 0.72f,
+        0.06f to 0.52f, 0.94f to 0.48f, 0.26f to 0.86f, 0.74f to 0.84f
+    )
+
+    // High-precision stylized geographic coastlines (lat, lon pairs)
+    private val continentPolygons: List<Pair<Boolean, List<Pair<Float, Float>>>> = listOf(
+        // Eurasia + Mainland SE Asia + Malay Peninsula
+        false to listOf(
+            36f to -9f, 43f to -9f, 48f to -4f, 51f to 2f, 55f to 8f, 60f to 5f,
+            68f to 16f, 70f to 28f, 68f to 42f, 71f to 68f, 73f to 105f, 70f to 140f,
+            66f to 172f, 60f to 164f, 52f to 141f, 42f to 132f, 38f to 126f, 31f to 122f,
+            22f to 114f, 16f to 108f, 10f to 105f, 13f to 100f,
+            // Malay Peninsula (Malaysia!)
+            7f to 100f, 1.3f to 103.8f, 3.2f to 101.2f, 8f to 98.5f,
+            16f to 97f, 22f to 90f, 16f to 81f, 8f to 77f, 20f to 72f, 25f to 66f,
+            26f to 56f, 22f to 59f, 13f to 44f, 28f to 34f, 36f to 36f, 41f to 29f,
+            38f to 23f, 42f to 15f, 44f to 8f, 37f to -1f
+        ),
+        // Borneo (East Malaysia: Sabah & Sarawak)
+        false to listOf(
+            7f to 117f, 4f to 118.5f, -3f to 116f, -3f to 110f, 2f to 109.5f, 5f to 115f
+        ),
+        // Sumatra & Java
+        false to listOf(
+            5.5f to 95.3f, 1f to 101f, -5.8f to 105.5f, -7.8f to 114f, -6.5f to 106f, 0f to 99f
+        ),
+        // Japan
+        false to listOf(
+            44f to 144f, 39f to 141f, 34f to 136f, 31f to 131f, 35f to 133f, 41f to 140f
+        ),
+        // UK & Ireland
+        false to listOf(
+            58f to -5f, 55f to -1f, 50.5f to -1f, 51.5f to -5f, 55f to -6f
+        ),
+        // Africa
+        false to listOf(
+            35f to -6f, 37f to 10f, 32f to 15f, 31f to 32f, 22f to 37f, 12f to 44f,
+            11f to 51f, 2f to 45f, -10f to 40f, -25f to 33f, -34f to 20f, -29f to 16f,
+            -17f to 12f, -5f to 12f, 4f to 9f, 5f to -4f, 10f to -15f, 15f to -17f,
+            24f to -16f, 31f to -10f
+        ),
+        // Madagascar
+        false to listOf(
+            -12f to 49f, -16f to 50f, -25f to 47f, -24f to 44f, -16f to 45f
+        ),
+        // North America
+        false to listOf(
+            70f to -160f, 70f to -130f, 68f to -95f, 60f to -78f, 52f to -56f, 44f to -64f,
+            40f to -74f, 30f to -81f, 25f to -81f, 29f to -85f, 28f to -96f, 21f to -97f,
+            16f to -88f, 9f to -79f, 15f to -93f, 23f to -106f, 32f to -117f, 40f to -124f,
+            49f to -125f, 58f to -136f, 60f to -150f, 64f to -165f
+        ),
+        // Greenland
+        true to listOf(
+            82f to -35f, 76f to -18f, 66f to -36f, 60f to -44f, 68f to -53f, 77f to -68f, 82f to -52f
+        ),
+        // South America
+        false to listOf(
+            11f to -75f, 10f to -62f, 4f to -52f, -5f to -35f, -15f to -39f, -23f to -43f,
+            -34f to -53f, -45f to -65f, -55f to -68f, -52f to -75f, -38f to -73f, -20f to -70f,
+            -5f to -81f, 4f to -77f
+        ),
+        // Australia
+        false to listOf(
+            -12f to 131f, -12f to 136f, -16f to 137f, -11f to 142f, -19f to 147f, -28f to 153f,
+            -38f to 149f, -38f to 141f, -32f to 133f, -34f to 115f, -22f to 114f, -16f to 123f
+        ),
+        // New Zealand
+        false to listOf(
+            -35f to 173f, -40f to 177f, -46f to 168f, -43f to 170f
+        ),
+        // Antarctica
+        true to listOf(
+            -68f to -60f, -72f to -10f, -70f to 30f, -68f to 75f, -66f to 120f,
+            -71f to 165f, -77f to -160f, -74f to -110f
+        )
+    )
+
+    fun setOnRegionTappedListener(listener: (EarthRegionImpact) -> Unit) {
+        onRegionTapped = listener
+    }
+
+    fun setClimateSimulation(result: ClimateSimulationResult) {
+        globalTempRiseC = result.globalTempRiseC
+        arcticIcePercent = result.arcticIceRemainingPercent
+        invalidate()
+    }
+
+    fun setAutoSpin(enabled: Boolean) {
+        autoSpinEnabled = enabled
+        removeCallbacks(autoSpinRunnable)
+        if (enabled) post(autoSpinRunnable)
+    }
+
+    fun isAutoSpinEnabled(): Boolean = autoSpinEnabled
+
+    fun focusRegion(region: EarthRegionImpact, animate: Boolean = true) {
+        selectedRegionId = region.id
+        focusAnimator?.cancel()
+
+        if (!animate) {
+            centerLat = region.lat.coerceIn(-80f, 80f)
+            centerLon = normalizeLon(region.lon)
+            invalidate()
+            return
+        }
+
+        val startLat = centerLat
+        val startLon = centerLon
+        val endLat = region.lat.coerceIn(-80f, 80f)
+        val deltaLon = shortestLonDelta(startLon, region.lon)
+
+        focusAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 520L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { anim ->
+                val f = anim.animatedValue as Float
+                centerLat = startLat + (endLat - startLat) * f
+                centerLon = normalizeLon(startLon + deltaLon * f)
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        removeCallbacks(autoSpinRunnable)
+        focusAnimator?.cancel()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val desiredHeight = (276 * density).toInt()
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = resolveSize(desiredHeight, heightMeasureSpec)
+        setMeasuredDimension(width, height)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                focusAnimator?.cancel()
+                lastTouchX = event.x
+                lastTouchY = event.y
+                downTouchX = event.x
+                downTouchY = event.y
+                isDragging = false
+                parent?.requestDisallowInterceptTouchEvent(true)
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - lastTouchX
+                val dy = event.y - lastTouchY
+                if (hypot((event.x - downTouchX).toDouble(), (event.y - downTouchY).toDouble()) > 6f * density) {
+                    isDragging = true
+                }
+                centerLon = normalizeLon(centerLon - dx * 0.42f)
+                centerLat = (centerLat + dy * 0.42f).coerceIn(-82f, 82f)
+                lastTouchX = event.x
+                lastTouchY = event.y
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
+                if (!isDragging && event.actionMasked == MotionEvent.ACTION_UP) {
+                    val tapped = findNearestPin(event.x, event.y)
+                    if (tapped != null) {
+                        val region = EarthRegionsData.byId(tapped)
+                        selectedRegionId = region.id
+                        onRegionTapped?.invoke(region)
+                        focusRegion(region, animate = true)
+                    }
+                    performClick()
+                }
+                isDragging = false
+                if (autoSpinEnabled) {
+                    removeCallbacks(autoSpinRunnable)
+                    post(autoSpinRunnable)
+                }
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        // 1. Deep space backdrop
+        bgRect.set(0f, 0f, w, h)
+        val topSpace = Color.rgb(7, 15, 34)
+        val botSpace = when {
+            globalTempRiseC >= 3.0 -> Color.rgb(58, 18, 26)
+            globalTempRiseC >= 2.0 -> Color.rgb(34, 24, 52)
+            else -> Color.rgb(12, 32, 62)
+        }
+        bgPaint.shader = LinearGradient(0f, 0f, 0f, h, topSpace, botSpace, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(bgRect, 14f * density, 14f * density, bgPaint)
+
+        for ((sx, sy) in stars) {
+            canvas.drawCircle(sx * w, sy * h, 1.3f * density, starPaint)
+        }
+
+        // Spheroid geometry (slightly oblate polar axis: 0.985)
+        val cx = w * 0.5f
+        val cy = h * 0.49f
+        val rx = minOf(w * 0.42f, h * 0.39f)
+        val ry = rx * 0.985f
+
+        // 2. Atmospheric limb glow (shifts warmer with globalTempRiseC)
+        val heatFactor = ((globalTempRiseC - 1.2) / 2.6).toFloat().coerceIn(0f, 1f)
+        val haloColor = blendColor(Color.rgb(66, 165, 245), Color.rgb(255, 87, 34), heatFactor)
+        haloPaint.shader = RadialGradient(
+            cx,
+            cy,
+            rx * 1.18f,
+            intArrayOf(
+                Color.argb(125, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor)),
+                Color.argb(45, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0.76f, 0.90f, 1.0f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, rx * 1.18f, haloPaint)
+
+        // 3. Clip inside the 3D spheroid
+        sphereRect.set(cx - rx, cy - ry, cx + rx, cy + ry)
+        clipPath.reset()
+        clipPath.addOval(sphereRect, Path.Direction.CW)
+
+        canvas.save()
+        canvas.clipPath(clipPath)
+
+        // 3D sunlit ocean radial gradient
+        oceanPaint.shader = RadialGradient(
+            cx - rx * 0.30f,
+            cy - ry * 0.30f,
+            rx * 1.38f,
+            intArrayOf(
+                Color.rgb(41, 148, 224),
+                Color.rgb(18, 92, 168),
+                Color.rgb(8, 40, 84)
+            ),
+            floatArrayOf(0.0f, 0.58f, 1.0f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(sphereRect, oceanPaint)
+
+        // 4. High-precision 3D latitude/longitude graticule
+        drawGraticule(canvas, cx, cy, rx, ry)
+
+        // 5. Detailed 3D projected continents (with subtle warming tint on land)
+        val warmLandColor = blendColor(Color.rgb(67, 160, 71), Color.rgb(168, 126, 62), heatFactor * 0.65f)
+        for ((isIceLand, coords) in continentPolygons) {
+            landFillPaint.color = if (isIceLand) Color.rgb(232, 244, 252) else warmLandColor
+            drawSphericalPolygon(canvas, coords, cx, cy, rx, ry, landFillPaint, landStrokePaint)
+        }
+
+        // 6. Dynamic Arctic Sea-Ice Cap (shrinks visibly as warming rises!)
+        val iceLatEdge = (87f - (arcticIcePercent / 100f) * 15f).coerceIn(70f, 88f)
+        if (arcticIcePercent > 8) {
+            val arcticRing = (0 until 24).map { i ->
+                iceLatEdge to (-180f + i * 15f)
+            }
+            drawSphericalPolygon(canvas, arcticRing, cx, cy, rx, ry, iceFillPaint, null)
+        }
+
+        // 7. Dynamic global warming thermal veil over the spheroid
+        if (heatFactor > 0.1f) {
+            thermalOverlayPaint.color = Color.argb((heatFactor * 62f).toInt(), 255, 82, 34)
+            canvas.drawOval(sphereRect, thermalOverlayPaint)
+        }
+
+        // 8. 3D limb shading overlay for spherical depth
+        val limbShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                cx - rx * 0.22f,
+                cy - ry * 0.22f,
+                rx * 1.06f,
+                intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(115, 0, 8, 24)),
+                floatArrayOf(0f, 0.72f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawOval(sphereRect, limbShadow)
+
+        canvas.restore()
+
+        // Crisp atmospheric rim
+        sphereRimPaint.color = Color.argb(165, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor))
+        canvas.drawOval(sphereRect, sphereRimPaint)
+
+        // 9. Interactive 3D Region Pins (UM, Malaysia, 7 continents, 5 oceans)
+        visiblePins.clear()
+        val regions = EarthRegionsData.allRegions
+        // Draw unselected pins first, selected pin last on top
+        val ordered = regions.sortedBy { if (it.id == selectedRegionId) 1 else 0 }
+        for (region in ordered) {
+            val pt = project(region.lat, region.lon, cx, cy, rx, ry)
+            if (pt.z <= 0.12f) continue
+
+            visiblePins.add(PinHitTarget(region.id, pt.x, pt.y))
+            val isSelected = region.id == selectedRegionId
+            val isLocal = region.group == RegionGroup.LOCAL
+
+            val pinColor = when {
+                isSelected -> Color.rgb(255, 213, 79)
+                isLocal -> Color.rgb(255, 193, 7)
+                region.group == RegionGroup.OCEANS -> Color.rgb(129, 212, 250)
+                else -> Color.rgb(165, 214, 167)
+            }
+
+            if (isSelected) {
+                pinHaloPaint.color = Color.argb(115, 255, 213, 79)
+                canvas.drawCircle(pt.x, pt.y, 12f * density, pinHaloPaint)
+                pinPaint.color = pinColor
+                canvas.drawCircle(pt.x, pt.y, 5.5f * density, pinPaint)
+                canvas.drawCircle(pt.x, pt.y, 5.5f * density, pinRingPaint)
+                canvas.drawText(shortPinName(region), pt.x, pt.y - 10f * density, selectedLabelPaint)
+            } else {
+                pinPaint.color = pinColor
+                val r = if (isLocal) 4.2f * density else 3.2f * density
+                canvas.drawCircle(pt.x, pt.y, r, pinPaint)
+                if (pt.z > 0.45f) {
+                    canvas.drawText(shortPinName(region), pt.x, pt.y - 6f * density, labelPaint)
+                }
+            }
+        }
+
+        // 10. Top-left live temperature HUD pill
+        val hudText = String.format("Global +%.1f°C • Arctic Ice %d%%", globalTempRiseC, arcticIcePercent)
+        canvas.drawText(hudText, 12f * density, 20f * density, hudPaint)
+
+        // Bottom hint
+        canvas.drawText(
+            "Drag to rotate 3D Earth Spheroid • Tap any pin to inspect impact",
+            w * 0.5f,
+            h - 9f * density,
+            hintPaint
+        )
+    }
+
+    private fun drawGraticule(canvas: Canvas, cx: Float, cy: Float, rx: Float, ry: Float) {
+        // Parallels (-60, -30, 0, +30, +60)
+        for (lat in listOf(-60f, -30f, 0f, 30f, 60f)) {
+            linePath.reset()
+            var started = false
+            var lon = -180f
+            while (lon <= 180f) {
+                val p = project(lat, lon, cx, cy, rx, ry)
+                if (p.z > 0f) {
+                    if (!started) {
+                        linePath.moveTo(p.x, p.y)
+                        started = true
+                    } else {
+                        linePath.lineTo(p.x, p.y)
+                    }
+                } else {
+                    started = false
+                }
+                lon += 8f
+            }
+            canvas.drawPath(linePath, if (lat == 0f) equatorPaint else graticulePaint)
+        }
+
+        // Meridians every 30°
+        var lon = -180f
+        while (lon < 180f) {
+            linePath.reset()
+            var started = false
+            var lat = -84f
+            while (lat <= 84f) {
+                val p = project(lat, lon, cx, cy, rx, ry)
+                if (p.z > 0f) {
+                    if (!started) {
+                        linePath.moveTo(p.x, p.y)
+                        started = true
+                    } else {
+                        linePath.lineTo(p.x, p.y)
+                    }
+                } else {
+                    started = false
+                }
+                lat += 8f
+            }
+            canvas.drawPath(linePath, graticulePaint)
+            lon += 30f
+        }
+    }
+
+    private fun drawSphericalPolygon(
+        canvas: Canvas,
+        coords: List<Pair<Float, Float>>,
+        cx: Float,
+        cy: Float,
+        rx: Float,
+        ry: Float,
+        fillPaint: Paint,
+        strokePaint: Paint?
+    ) {
+        if (coords.size < 3) return
+        val projected = coords.map { (lat, lon) -> project(lat, lon, cx, cy, rx, ry) }
+        if (projected.none { it.z > 0f }) return
+
+        polyPath.reset()
+        projected.forEachIndexed { idx, p ->
+            // Push back-hemisphere points onto the visible limb so continents wrap cleanly
+            val clampedX: Float
+            val clampedY: Float
+            if (p.z >= 0f) {
+                clampedX = p.x
+                clampedY = p.y
+            } else {
+                val dx = p.x - cx
+                val dy = p.y - cy
+                val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(0.001f)
+                clampedX = cx + (dx / dist) * rx
+                clampedY = cy + (dy / dist) * ry
+            }
+            if (idx == 0) polyPath.moveTo(clampedX, clampedY) else polyPath.lineTo(clampedX, clampedY)
+        }
+        polyPath.close()
+        canvas.drawPath(polyPath, fillPaint)
+        if (strokePaint != null) {
+            canvas.drawPath(polyPath, strokePaint)
+        }
+    }
+
+    private fun project(latDeg: Float, lonDeg: Float, cx: Float, cy: Float, rx: Float, ry: Float): ProjectedPoint {
+        val lat = Math.toRadians(latDeg.toDouble())
+        val lon = Math.toRadians(lonDeg.toDouble())
+        val cLat = Math.toRadians(centerLat.toDouble())
+        val cLon = Math.toRadians(centerLon.toDouble())
+        val dLon = lon - cLon
+
+        val cosLat = cos(lat)
+        val sinLat = sin(lat)
+        val cosCLat = cos(cLat)
+        val sinCLat = sin(cLat)
+        val cosDLon = cos(dLon)
+        val sinDLon = sin(dLon)
+
+        val x = (cosLat * sinDLon).toFloat()
+        val y = (cosCLat * sinLat - sinCLat * cosLat * cosDLon).toFloat()
+        val z = (sinCLat * sinLat + cosCLat * cosLat * cosDLon).toFloat()
+
+        return ProjectedPoint(cx + x * rx, cy - y * ry, z)
+    }
+
+    private fun findNearestPin(x: Float, y: Float): String? {
+        val hitRadius = 26f * density
+        var bestId: String? = null
+        var bestDist = hitRadius
+        for (pin in visiblePins) {
+            val d = hypot((x - pin.x).toDouble(), (y - pin.y).toDouble()).toFloat()
+            if (d < bestDist) {
+                bestDist = d
+                bestId = pin.regionId
+            }
+        }
+        return bestId
+    }
+
+    private fun shortPinName(region: EarthRegionImpact): String = when (region.id) {
+        "um" -> "UM"
+        "malaysia" -> "Malaysia"
+        "north_america" -> "N. America"
+        "south_america" -> "S. America"
+        "pacific" -> "Pacific"
+        "atlantic" -> "Atlantic"
+        "indian" -> "Indian Ocean"
+        "southern" -> "Southern"
+        "arctic" -> "Arctic"
+        else -> region.name
+    }
+
+    private fun normalizeLon(lon: Float): Float {
+        var res = ((lon + 180f) % 360f + 360f) % 360f - 180f
+        if (res < -180f) res += 360f
+        return res
+    }
+
+    private fun shortestLonDelta(from: Float, to: Float): Float {
+        var diff = ((to - from + 540f) % 360f) - 180f
+        if (diff < -180f) diff += 360f
+        return diff
+    }
+
+    private fun blendColor(c1: Int, c2: Int, ratio: Float): Int {
+        val t = ratio.coerceIn(0f, 1f)
+        val r = (Color.red(c1) + (Color.red(c2) - Color.red(c1)) * t).toInt()
+        val g = (Color.green(c1) + (Color.green(c2) - Color.green(c1)) * t).toInt()
+        val b = (Color.blue(c1) + (Color.blue(c2) - Color.blue(c1)) * t).toInt()
+        return Color.rgb(r, g, b)
+    }
+}
