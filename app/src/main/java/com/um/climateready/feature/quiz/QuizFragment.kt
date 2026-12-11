@@ -8,10 +8,10 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.um.climateready.BuildConfig
 import com.um.climateready.core.database.AssetDataManager
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.core.util.AiApiPreferences
 import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.data.repository.QuizHistoryRepository
 import com.um.climateready.databinding.FragmentQuizBinding
@@ -34,11 +34,6 @@ class QuizFragment : Fragment() {
     private lateinit var quizHistoryRepository: QuizHistoryRepository
     private var currentEnvStatus: EnvironmentalStatus? = null
     private var selectedPracticeQuantity: Int = 5
-
-    private val aiClient = AiQuestionClient(BuildConfig.AI_API_KEY)
-    private val questionProvider = QuizQuestionProvider { scenario ->
-        aiClient.generateQuestion(scenario)
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -141,6 +136,12 @@ class QuizFragment : Fragment() {
         binding.btnStartAiQuiz.isEnabled = false
         val originalText = binding.btnStartAiQuiz.text
         binding.btnStartAiQuiz.text = "Generating 3 AI + 5 Bank questions..."
+
+        val effectiveKey = AiApiPreferences.getEffectiveApiKey(requireContext())
+        val aiClient = AiQuestionClient(effectiveKey)
+        val questionProvider = QuizQuestionProvider { scenario ->
+            aiClient.generateQuestion(scenario, AiApiPreferences.DEFAULT_MODEL)
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
