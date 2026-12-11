@@ -121,14 +121,22 @@ class AssessmentActivity : AppCompatActivity() {
             .commit()
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (viewModel.currentScreen.value == AssessmentScreen.QUIZ) {
+            viewModel.saveCurrentDraft()
+        }
+    }
+
     private fun handleBackNavigation() {
         when (viewModel.currentScreen.value) {
             AssessmentScreen.QUIZ -> {
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Leave Assessment?")
-                    .setMessage("Your current progress in this 9-question attempt has not been submitted yet. Return to the assessment hub?")
+                    .setMessage("Your current progress will be saved so you can resume this 9-question attempt later. Return to the assessment hub?")
                     .setNegativeButton("Continue Quiz", null)
-                    .setPositiveButton("Leave") { _, _ ->
+                    .setPositiveButton("Save & Leave") { _, _ ->
+                        viewModel.saveCurrentDraft()
                         viewModel.returnToHub()
                     }
                     .show()

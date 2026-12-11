@@ -91,19 +91,51 @@ class AssessmentViewModel(application: Application) : AndroidViewModel(applicati
         val loadedQuestions = repository.getQuestions(type)
         if (loadedQuestions.isEmpty()) return false
 
-        quizStartedAt = System.currentTimeMillis()
+        val savedDraft = repository.getDraft(type)
+        val hasSavedProgress = savedDraft != null &&
+            (savedDraft.answers.isNotEmpty() || savedDraft.currentIndex > 0)
+
+        quizStartedAt = if (hasSavedProgress && savedDraft!!.startedAt > 0L) {
+            savedDraft.startedAt
+        } else {
+            System.currentTimeMillis()
+        }
         _activeType.value = type
         _questions.value = loadedQuestions
-        _currentIndex.value = 0
-        _answers.value = emptyMap()
+        _currentIndex.value = if (hasSavedProgress) {
+            savedDraft!!.currentIndex.coerceIn(0, loadedQuestions.lastIndex)
+        } else {
+            0
+        }
+        _answers.value = if (hasSavedProgress) savedDraft!!.answers else emptyMap()
         _currentScreen.value = AssessmentScreen.QUIZ
         return true
+    }
+
+    fun hasDraft(type: String): Boolean {
+        return repository.hasDraft(type)
+    }
+
+    fun saveCurrentDraft() {
+        if (_currentScreen.value != AssessmentScreen.QUIZ) return
+        val type = _activeType.value ?: return
+        val currentAnswers = _answers.value ?: emptyMap()
+        val index = _currentIndex.value ?: 0
+        if (currentAnswers.isNotEmpty() || index > 0) {
+            repository.saveDraft(
+                assessmentType = type,
+                currentIndex = index,
+                answers = currentAnswers,
+                startedAt = if (quizStartedAt > 0L) quizStartedAt else System.currentTimeMillis()
+            )
+        }
     }
 
     fun selectOption(questionId: String, optionId: String) {
         val updated = (_answers.value ?: emptyMap()).toMutableMap()
         updated[questionId] = optionId
         _answers.value = updated
+        saveCurrentDraft()
     }
 
     fun getSelectedOptionForCurrentQuestion(): String? {
@@ -118,6 +150,7 @@ class AssessmentViewModel(application: Application) : AndroidViewModel(applicati
         val index = _currentIndex.value ?: 0
         if (index < list.lastIndex) {
             _currentIndex.value = index + 1
+            saveCurrentDraft()
             return true
         }
         return false
@@ -127,6 +160,7 @@ class AssessmentViewModel(application: Application) : AndroidViewModel(applicati
         val index = _currentIndex.value ?: 0
         if (index > 0) {
             _currentIndex.value = index - 1
+            saveCurrentDraft()
             return true
         }
         return false
@@ -158,6 +192,7 @@ class AssessmentViewModel(application: Application) : AndroidViewModel(applicati
             completedAt = now,
             result = result
         )
+        repository.clearDraft(type)
 
         val recommendation = ScoringEngine.recommendLearningUnit(
             result = result,

@@ -64,7 +64,18 @@ class HomeFragment : Fragment() {
             (activity as? MainActivity)?.switchTab(R.id.navigation_explorer)
         }
 
+        binding.cardAssessment.setOnClickListener {
+            openAssessmentHub()
+        }
+
         updateDashboardUI()
+    }
+
+    private fun openAssessmentHub() {
+        val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
+            putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_HUB)
+        }
+        startActivity(intent)
     }
 
     override fun onResume() {
@@ -115,12 +126,9 @@ class HomeFragment : Fragment() {
                 binding.tvAssessmentDesc.text =
                     "Pre: ${preAttempt.totalScore}/9  •  Post: ${postAttempt.totalScore}/9. Review your climate literacy growth and knowledge comparison."
                 binding.tvAssessmentUnlockHint.visibility = View.GONE
-                binding.btnTakeAssessment.text = "View Comparison & Certificate"
+                binding.btnTakeAssessment.text = "Open Assessment"
                 binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_COMPARISON)
-                    }
-                    startActivity(intent)
+                    openAssessmentHub()
                 }
             }
 
@@ -134,12 +142,9 @@ class HomeFragment : Fragment() {
                     "Baseline established (${score}/9). You have completed sufficient micro-learning units to take the final Post-Assessment!"
                 binding.tvAssessmentUnlockHint.visibility = View.VISIBLE
                 binding.tvAssessmentUnlockHint.text = "🎉 Post-Assessment is unlocked! Ready to test your progress?"
-                binding.btnTakeAssessment.text = "Take Post-Assessment"
+                binding.btnTakeAssessment.text = "Open Assessment"
                 binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_POST)
-                    }
-                    startActivity(intent)
+                    openAssessmentHub()
                 }
             }
 
@@ -155,12 +160,9 @@ class HomeFragment : Fragment() {
                 val needed = maxOf(0, unlockStatus.requiredTotal - unlockStatus.completedTotal)
                 binding.tvAssessmentUnlockHint.text =
                     "Unlock requirement: complete $needed more learning units (>=2 per climate topic)."
-                binding.btnTakeAssessment.text = "Retake Assessment"
+                binding.btnTakeAssessment.text = "Open Assessment"
                 binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_PRE)
-                    }
-                    startActivity(intent)
+                    openAssessmentHub()
                 }
             }
 
@@ -176,10 +178,7 @@ class HomeFragment : Fragment() {
                 binding.tvAssessmentUnlockHint.visibility = View.GONE
                 binding.btnTakeAssessment.text = getString(R.string.home_btn_start_assessment)
                 binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_PRE)
-                    }
-                    startActivity(intent)
+                    openAssessmentHub()
                 }
             }
         }
