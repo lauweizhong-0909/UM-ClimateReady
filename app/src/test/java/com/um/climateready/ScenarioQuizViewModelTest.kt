@@ -2,6 +2,7 @@ package com.um.climateready
 
 import com.um.climateready.core.model.Option
 import com.um.climateready.core.model.ScenarioQuestion
+import com.um.climateready.data.repository.AiQuizCacheRepository
 import com.um.climateready.feature.quiz.QuizUiQuestion
 import com.um.climateready.feature.quiz.ScenarioQuizViewModel
 import org.junit.Assert.assertEquals
@@ -132,5 +133,78 @@ class ScenarioQuizViewModelTest {
         val allIds = (aiSeeds + bankItems).map { it.id }.toSet()
         assertEquals(8, allIds.size)
         assertTrue((aiSeeds + bankItems).all { it.category == "HEAVY_RAIN" })
+    }
+
+    @Test
+    fun testSelectFreshBankQuestionsAvoidsRepeatsWithinFocusTheme() {
+        val dummyOptions = listOf(
+            Option("A", "Opt A"),
+            Option("B", "Opt B"),
+            Option("C", "Opt C"),
+            Option("D", "Opt D")
+        )
+        val bank = listOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY").flatMap { cat ->
+            (1..15).map { idx ->
+                ScenarioQuestion(
+                    id = "${cat}_$idx",
+                    category = cat,
+                    categoryOrder = idx,
+                    isCampusSpecific = false,
+                    scenario = "Scenario $cat #$idx",
+                    options = dummyOptions,
+                    correctOptionId = "A",
+                    explanation = "Explanation $cat #$idx",
+                    relatedLearningUnitId = "HEAT_01"
+                )
+            }
+        }
+
+        val usedIds = mutableSetOf<String>()
+        val round1 = ScenarioQuizViewModel.selectFreshBankQuestions(bank, "EXTREME_HEAT", usedIds, count = 5)
+        assertEquals(5, round1.size)
+        assertTrue(round1.all { it.category == "EXTREME_HEAT" })
+        usedIds.addAll(round1.map { it.id })
+
+        val round2 = ScenarioQuizViewModel.selectFreshBankQuestions(bank, "EXTREME_HEAT", usedIds, count = 5)
+        assertEquals(5, round2.size)
+        assertTrue(round2.all { it.category == "EXTREME_HEAT" })
+        assertTrue(round2.none { it.id in usedIds })
+        usedIds.addAll(round2.map { it.id })
+
+        val round3 = ScenarioQuizViewModel.selectFreshBankQuestions(bank, "EXTREME_HEAT", usedIds, count = 5)
+        assertEquals(5, round3.size)
+        assertTrue(round3.all { it.category == "EXTREME_HEAT" })
+        assertTrue(round3.none { it.id in usedIds })
+        usedIds.addAll(round3.map { it.id })
+        assertEquals(15, usedIds.size)
+
+        // Wrap-around still yields 5 unique items from EXTREME_HEAT
+        val round4 = ScenarioQuizViewModel.selectFreshBankQuestions(bank, "EXTREME_HEAT", usedIds, count = 5)
+        assertEquals(5, round4.size)
+        assertEquals(5, round4.map { it.id }.toSet().size)
+        assertTrue(round4.all { it.category == "EXTREME_HEAT" })
+    }
+
+    @Test
+    fun testAiQuizCooldownCalculationsAndFormatting() {
+        val t0 = 1_000_000_000L
+        assertEquals(AiQuizCacheRepository.COOLDOWN_MILLIS, AiQuizCacheRepository.remainingCooldownMillis(t0, t0))
+        assertTrue(AiQuizCacheRepository.isCooldownActive(t0, t0 + 1_000L))
+
+        val halfHourLater = t0 + 30L * 60L * 1000L
+        assertEquals(30L * 60L * 1000L, AiQuizCacheRepository.remainingCooldownMillis(t0, halfHourLater))
+        assertTrue(AiQuizCacheRepository.isCooldownActive(t0, halfHourLater))
+
+        val oneHourLater = t0 + AiQuizCacheRepository.COOLDOWN_MILLIS
+        assertEquals(0L, AiQuizCacheRepository.remainingCooldownMillis(t0, oneHourLater))
+        assertFalse(AiQuizCacheRepository.isCooldownActive(t0, oneHourLater))
+
+        assertEquals(0L, AiQuizCacheRepository.remainingCooldownMillis(0L, t0))
+        assertFalse(AiQuizCacheRepository.isCooldownActive(0L, t0))
+
+        assertEquals("Ready", AiQuizCacheRepository.formatCooldownRemaining(0L))
+        assertEquals("Ready", AiQuizCacheRepository.formatCooldownRemaining(-500L))
+        assertEquals("1m 05s", AiQuizCacheRepository.formatCooldownRemaining(65_000L))
+        assertEquals("60m 00s", AiQuizCacheRepository.formatCooldownRemaining(3_600_000L))
     }
 }

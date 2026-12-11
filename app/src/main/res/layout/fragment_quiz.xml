@@ -195,6 +195,16 @@
                     android:text="3 questions generated from live weather data + 5 classic JPJ-style scenarios (8 questions total, no timer, safe offline fallback)."
                     android:textColor="@color/text_secondary" />
 
+                <TextView
+                    android:id="@+id/tvAiCooldownStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="⏱️ Checking AI generation status..."
+                    android:textColor="@color/climate_green_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStartAiQuiz"
                     android:layout_width="match_parent"
