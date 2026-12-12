@@ -1,7 +1,9 @@
 package com.um.climateready.feature.assessment
 
 import android.content.Intent
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -13,6 +15,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
+import com.um.climateready.core.util.DisplayRefreshHelper
 import com.um.climateready.core.util.ScoringEngine
 import com.um.climateready.databinding.ActivityAssessmentBinding
 
@@ -20,12 +23,18 @@ class AssessmentActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAssessmentBinding
     private val viewModel: AssessmentViewModel by viewModels()
+    private var isMandatoryPre: Boolean = false
+    private var defaultNavIcon: Drawable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityAssessmentBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        DisplayRefreshHelper.enableHighRefreshRate(this)
+
+        isMandatoryPre = intent.getBooleanExtra(EXTRA_MANDATORY_PRE, false)
+        defaultNavIcon = binding.toolbarAssessment.navigationIcon
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
         ViewCompat.setOnApplyWindowInsetsListener(binding.assessmentRoot) { _, insets ->
@@ -108,6 +117,8 @@ class AssessmentActivity : AppCompatActivity() {
         }
 
         binding.toolbarAssessment.title = title
+        val blockNavigation = isMandatoryPrePending()
+        binding.toolbarAssessment.navigationIcon = if (blockNavigation) null else defaultNavIcon
 
         val existing = supportFragmentManager.findFragmentById(R.id.assessment_fragment_container)
         if (existing != null && existing.tag == tag) {
@@ -121,19 +132,47 @@ class AssessmentActivity : AppCompatActivity() {
             .commit()
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (viewModel.currentScreen.value == AssessmentScreen.QUIZ) {
+            viewModel.saveCurrentDraft()
+        }
+    }
+
+    private fun isMandatoryPrePending(): Boolean {
+        return isMandatoryPre && viewModel.preAttempt.value == null
+    }
+
     private fun handleBackNavigation() {
+        if (isMandatoryPrePending()) {
+            Toast.makeText(
+                this,
+                "Please complete the Pre-Assessment first to continue.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
         when (viewModel.currentScreen.value) {
             AssessmentScreen.QUIZ -> {
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Leave Assessment?")
-                    .setMessage("Your current progress in this 9-question attempt has not been submitted yet. Return to the assessment hub?")
+                    .setMessage("Your current progress will be saved so you can resume this 9-question attempt later. Return to the assessment hub?")
                     .setNegativeButton("Continue Quiz", null)
-                    .setPositiveButton("Leave") { _, _ ->
+                    .setPositiveButton("Save & Leave") { _, _ ->
+                        viewModel.saveCurrentDraft()
                         viewModel.returnToHub()
                     }
                     .show()
             }
-            AssessmentScreen.RESULT, AssessmentScreen.COMPARISON -> {
+            AssessmentScreen.RESULT -> {
+                if (isMandatoryPre) {
+                    finish()
+                } else {
+                    viewModel.returnToHub()
+                }
+            }
+            AssessmentScreen.COMPARISON -> {
                 viewModel.returnToHub()
             }
             else -> finish()
@@ -163,6 +202,7 @@ class AssessmentActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_INITIAL_MODE = "extra_assessment_initial_mode"
+        const val EXTRA_MANDATORY_PRE = "extra_mandatory_pre"
         const val MODE_HUB = "HUB"
         const val MODE_START_PRE = "START_PRE"
         const val MODE_START_POST = "START_POST"

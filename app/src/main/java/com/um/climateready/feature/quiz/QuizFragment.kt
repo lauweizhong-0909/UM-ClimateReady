@@ -1,230 +1,301 @@
-
 package com.um.climateready.feature.quiz
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.RadioButton
+import android.widget.CompoundButton
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import com.um.climateready.core.database.AssetDataManager
+import androidx.lifecycle.lifecycleScope
+import com.um.climateready.R
+import com.um.climateready.core.model.DataSourceStatus
+import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.databinding.FragmentQuizBinding
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
+/**
+ * Dual-Mode Module 3 Hub backed by [QuizHubViewModel]:
+ * - Mode 1: AI Real-Time Weather Quiz (3 AI Generated + 5 Bank = 8 Questions, 1-hour cooldown)
+ * - Mode 2: Custom Extra Practice (100% Offline Bank with Quantity & Theme validation)
+ */
 class QuizFragment : Fragment() {
 
     private var _binding: FragmentQuizBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: ScenarioQuizViewModel by viewModels()
+    private val viewModel: QuizHubViewModel by viewModels()
+    private var cooldownTickerJob: Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentQuizBinding.inflate(
-            inflater, container, false
-        )
+        _binding = FragmentQuizBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnStartScenarioQuiz.setOnClickListener {
-            startQuiz()
+        viewModel.envStatus.observe(viewLifecycleOwner) { status ->
+            renderEnvironmentalStatus(status)
         }
-
-        binding.btnSubmitAnswer.setOnClickListener {
-            submitAnswer()
-        }
-
-        binding.btnNextQuestion.setOnClickListener {
-            if (viewModel.isFinished()) {
-                finishQuiz(showToast = true)
-            } else if (viewModel.nextQuestion()) {
-                displayQuestion()
-            }
-        }
-
-        restoreQuizState()
-    }
-
-    private fun restoreQuizState() {
-        if (viewModel.isCompleted) {
-            binding.introCard.visibility = View.GONE
-            binding.quizContainer.visibility = View.VISIBLE
-            finishQuiz(showToast = false)
-            return
-        }
-
-        val currentQuestion = viewModel.getCurrentQuestion() ?: return
-        binding.introCard.visibility = View.GONE
-        binding.quizContainer.visibility = View.VISIBLE
-        displayQuestion()
-
-        val savedAnswer = viewModel.selectedAnswer
-        if (savedAnswer != null) {
-            when (savedAnswer) {
-                "A" -> binding.rbA.isChecked = true
-                "B" -> binding.rbB.isChecked = true
-                "C" -> binding.rbC.isChecked = true
-                "D" -> binding.rbD.isChecked = true
-            }
-            val isCorrect = savedAnswer == currentQuestion.correctAnswer
-            showAnswerFeedback(isCorrect)
-        }
-    }
-
-    private fun startQuiz() {
-        val dataManager =
-            AssetDataManager.getInstance(requireContext())
-
-        val scenarios = dataManager.scenarioQuestions
-
-        if (scenarios.size < 3) {
-            Toast.makeText(
-                requireContext(),
-                "Not enough scenario questions.",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        viewModel.resetQuiz()
-
-        val selectedQuestions = scenarios.shuffled().take(3)
-
-        selectedQuestions.forEach { source ->
-            viewModel.addQuestion(
-                QuizUiQuestion(
-                    question = source.scenario,
-                    options = source.options.associate {
-                        it.id to it.text
-                    },
-                    correctAnswer = source.correctOptionId,
-                    explanation = source.explanation
-                )
-            )
-        }
-
-        binding.introCard.visibility = View.GONE
-        binding.quizContainer.visibility = View.VISIBLE
-
-        displayQuestion()
-    }
-
-    private fun displayQuestion() {
-        val question =
-            viewModel.getCurrentQuestion() ?: return
-
-        binding.tvProgress.text =
-            "Question ${viewModel.currentQuestionIndex + 1} of 3"
-
-        binding.tvQuestion.text = question.question
-
-        binding.rbA.text = "A. ${question.options["A"].orEmpty()}"
-        binding.rbB.text = "B. ${question.options["B"].orEmpty()}"
-        binding.rbC.text = "C. ${question.options["C"].orEmpty()}"
-        binding.rbD.text = "D. ${question.options["D"].orEmpty()}"
-
-        binding.rgAnswers.clearCheck()
-
-        listOf(
-            binding.rbA,
-            binding.rbB,
-            binding.rbC,
-            binding.rbD
-        ).forEach {
-            it.isEnabled = true
-        }
-
-        binding.btnSubmitAnswer.visibility = View.VISIBLE
-        binding.tvExplanation.visibility = View.GONE
-        binding.btnNextQuestion.visibility = View.GONE
-    }
-
-    private fun submitAnswer() {
-        val selectedId = binding.rgAnswers.checkedRadioButtonId
-
-        if (selectedId == -1) {
-            Toast.makeText(
-                requireContext(),
-                "Please select an answer.",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        val answer = when (selectedId) {
-            binding.rbA.id -> "A"
-            binding.rbB.id -> "B"
-            binding.rbC.id -> "C"
-            binding.rbD.id -> "D"
-            else -> return
-        }
-
-        val isCorrect = viewModel.selectAnswer(answer)
-        showAnswerFeedback(isCorrect)
-    }
-
-    private fun showAnswerFeedback(isCorrect: Boolean) {
-        val result = if (isCorrect) {
-            "Correct!"
-        } else {
-            "Incorrect."
-        }
-
-        binding.tvExplanation.text =
-            "$result\n\n${viewModel.getExplanation().orEmpty()}"
-
-        binding.tvExplanation.visibility = View.VISIBLE
-        binding.btnSubmitAnswer.visibility = View.GONE
-        binding.btnNextQuestion.visibility = View.VISIBLE
-
-        listOf(
-            binding.rbA,
-            binding.rbB,
-            binding.rbC,
-            binding.rbD
-        ).forEach {
-            it.isEnabled = false
-        }
-
-        binding.btnNextQuestion.text =
-            if (viewModel.isFinished()) {
-                "View Results"
+        viewModel.historyCount.observe(viewLifecycleOwner) { count ->
+            binding.btnViewQuizHistory.text = if (count > 0) {
+                getString(R.string.quiz_btn_history_count, count)
             } else {
-                "Next Question"
+                getString(R.string.quiz_btn_history_empty)
             }
+        }
+
+        refreshLiveWeather()
+        startCooldownTicker()
+
+        binding.btnRefreshLiveWeather.setOnClickListener {
+            refreshLiveWeather(showToast = true)
+        }
+        binding.btnStartAiQuiz.setOnClickListener {
+            launchAiWeatherQuiz()
+        }
+        setupCustomPracticeControls()
+
+        binding.btnViewQuizHistory.setOnClickListener {
+            startActivity(Intent(requireContext(), QuizHistoryActivity::class.java))
+        }
     }
 
-    private fun finishQuiz(showToast: Boolean = true) {
-        viewModel.markCompleted()
-        binding.tvProgress.text = "Quiz Completed!"
-        binding.tvQuestion.text =
-            "Your Score: ${viewModel.score} / 3"
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshHistoryCount()
+        updateCooldownStatusUi()
+    }
 
-        binding.rgAnswers.visibility = View.GONE
-        binding.tvExplanation.visibility = View.GONE
-        binding.btnSubmitAnswer.visibility = View.GONE
-        binding.btnNextQuestion.visibility = View.GONE
+    private fun setupCustomPracticeControls() {
+        binding.chipQty1.setOnClickListener { onQuantitySelected(1) }
+        binding.chipQty3.setOnClickListener { onQuantitySelected(3) }
+        binding.chipQty5.setOnClickListener { onQuantitySelected(5) }
+        binding.chipQty8.setOnClickListener { onQuantitySelected(8) }
+        binding.chipQty10.setOnClickListener { onQuantitySelected(10) }
 
-        if (showToast) {
-            Toast.makeText(
-                requireContext(),
-                "Quiz completed!",
-                Toast.LENGTH_SHORT
-            ).show()
+        val checkListener = CompoundButton.OnCheckedChangeListener { _, _ ->
+            validateCustomPracticeUI()
         }
+        binding.cbThemeRain.setOnCheckedChangeListener(checkListener)
+        binding.cbThemeHeat.setOnCheckedChangeListener(checkListener)
+        binding.cbThemeHaze.setOnCheckedChangeListener(checkListener)
+
+        binding.btnStartCustomPractice.setOnClickListener {
+            launchCustomPractice()
+        }
+
+        validateCustomPracticeUI()
+    }
+
+    private fun onQuantitySelected(qty: Int) {
+        viewModel.selectedPracticeQuantity = qty
+        validateCustomPracticeUI()
+    }
+
+    private fun getSelectedThemes(): Set<String> {
+        val themes = mutableSetOf<String>()
+        if (binding.cbThemeRain.isChecked) themes.add(EnvironmentRepository.CATEGORY_HEAVY_RAIN)
+        if (binding.cbThemeHeat.isChecked) themes.add(EnvironmentRepository.CATEGORY_EXTREME_HEAT)
+        if (binding.cbThemeHaze.isChecked) themes.add(EnvironmentRepository.CATEGORY_HAZE)
+        return themes
+    }
+
+    private fun validateCustomPracticeUI(): Boolean {
+        val qty = viewModel.selectedPracticeQuantity
+        val validation = ScenarioQuizViewModel.validateCustomPractice(
+            selectedThemes = getSelectedThemes(),
+            quantity = qty
+        )
+        binding.btnStartCustomPractice.isEnabled = validation.isValid
+        binding.btnStartCustomPractice.text = if (qty == 1) {
+            getString(R.string.quiz_btn_start_practice_single)
+        } else {
+            getString(R.string.quiz_btn_start_practice_plural, qty)
+        }
+
+        if (!validation.isValid) {
+            binding.tvValidationError.visibility = View.VISIBLE
+            binding.tvValidationError.text = validation.errorMessage
+        } else {
+            binding.tvValidationError.visibility = View.GONE
+        }
+        return validation.isValid
+    }
+
+    private fun startCooldownTicker() {
+        cooldownTickerJob?.cancel()
+        cooldownTickerJob = viewLifecycleOwner.lifecycleScope.launch {
+            while (isActive) {
+                updateCooldownStatusUi()
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun updateCooldownStatusUi() {
+        val b = _binding ?: return
+        b.tvAiCooldownStatus.text = when (val state = viewModel.getCooldownUiState()) {
+            is AiCooldownUiState.Generating -> getString(R.string.quiz_ai_cooldown_generating)
+            is AiCooldownUiState.Active -> getString(
+                R.string.quiz_ai_cooldown_active_format,
+                state.countdownText,
+                state.themeLabel
+            )
+            is AiCooldownUiState.Ready -> getString(R.string.quiz_ai_cooldown_ready)
+        }
+    }
+
+    private fun launchAiWeatherQuiz() {
+        val bank = viewModel.getQuestionBank()
+        if (bank.size < ScenarioQuizViewModel.AI_QUIZ_TOTAL) {
+            Toast.makeText(requireContext(), "Not enough scenario questions.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        binding.btnStartAiQuiz.isEnabled = false
+        val originalText = binding.btnStartAiQuiz.text
+        binding.btnStartAiQuiz.text = if (viewModel.isCooldownActive()) {
+            getString(R.string.quiz_btn_preparing_cached)
+        } else {
+            getString(R.string.quiz_btn_preparing_live)
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val prepared = viewModel.prepareAiQuizSession()
+                val aiResult = prepared.aiResult
+                val mergedQuestions = prepared.mergedQuestions
+
+                if (_binding != null) {
+                    updateCooldownStatusUi()
+                    val aiCount = mergedQuestions.count { it.isAiGenerated }
+                    val bankCount = mergedQuestions.size - aiCount
+                    val statusToast = when {
+                        aiResult.fromCache -> {
+                            val remaining = viewModel.getFormattedRemainingCooldown()
+                            "⏱️ Reusing this hour's $aiCount AI + $bankCount fresh Bank (regenerate in $remaining)"
+                        }
+                        aiResult.generatedNow -> {
+                            "✓ Live AI active: $aiCount AI + $bankCount fresh Bank (1-hour cooldown started)"
+                        }
+                        else -> {
+                            val reason = aiResult.failureReason ?: "Offline fallback"
+                            "⚠️ AI unavailable ($reason) — loaded $bankCount offline Bank questions"
+                        }
+                    }
+                    Toast.makeText(requireContext(), statusToast, Toast.LENGTH_LONG).show()
+
+                    QuizSessionStore.sessionTitle = "AI Real-Time Weather Quiz"
+                    QuizSessionStore.weatherSnapshot = aiResult.weatherSnapshot
+                    QuizSessionStore.hazardFocus = if (prepared.focusCategory == EnvironmentRepository.CATEGORY_ALL) {
+                        "All Themes"
+                    } else {
+                        EnvironmentRepository.hazardDisplayName(prepared.focusCategory)
+                    }
+                    QuizSessionStore.questions = mergedQuestions
+
+                    startActivity(Intent(requireContext(), ScenarioQuizActivity::class.java))
+                }
+            } finally {
+                _binding?.btnStartAiQuiz?.apply {
+                    isEnabled = true
+                    text = originalText
+                }
+            }
+        }
+    }
+
+    private fun launchCustomPractice() {
+        if (!validateCustomPracticeUI()) return
+
+        val themes = getSelectedThemes()
+        val selected = ScenarioQuizViewModel.selectCustomPracticeQuestions(
+            bank = viewModel.getQuestionBank(),
+            selectedThemes = themes,
+            quantity = viewModel.selectedPracticeQuantity
+        )
+
+        if (selected.isEmpty()) {
+            Toast.makeText(requireContext(), "No matching offline questions found.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val env = viewModel.envStatus.value
+        val weatherLabel = if (env != null) "${env.weatherIcon} ${env.weatherCondition}" else "Offline"
+        QuizSessionStore.sessionTitle = "Custom Practice (${selected.size} Qs)"
+        QuizSessionStore.weatherSnapshot = "Offline Question Bank • $weatherLabel"
+        QuizSessionStore.hazardFocus = themes.joinToString(", ") { EnvironmentRepository.hazardDisplayName(it) }
+        QuizSessionStore.questions = selected.map { ScenarioQuizViewModel.toUiQuestion(it, isAiGenerated = false) }
+
+        startActivity(Intent(requireContext(), ScenarioQuizActivity::class.java))
+    }
+
+    private fun refreshLiveWeather(showToast: Boolean = false) {
+        binding.btnRefreshLiveWeather.isEnabled = false
+        viewModel.refreshLiveWeather { liveStatus ->
+            _binding?.let {
+                it.btnRefreshLiveWeather.isEnabled = true
+                if (showToast) {
+                    val msg = if (liveStatus.statusBadge == DataSourceStatus.LIVE) {
+                        "Updated live weather for ${liveStatus.locationLabel}."
+                    } else {
+                        "Offline: using cached weather for ${liveStatus.locationLabel}."
+                    }
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun renderEnvironmentalStatus(status: EnvironmentalStatus) {
+        val badgePrefix = when (status.statusBadge) {
+            DataSourceStatus.LIVE -> "LIVE"
+            DataSourceStatus.CACHED -> "CACHED"
+            DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE"
+        }
+        binding.tvQuizEnvBadge.text = getString(R.string.home_status_badge_format, badgePrefix, status.locationLabel)
+        binding.tvQuizEnvSummary.text = "${status.weatherIcon} ${status.weatherCondition} • ${status.readingValue}"
+
+        binding.tvQuizTemp.text = status.temperatureC?.let {
+            getString(R.string.quiz_temp_format, it)
+        } ?: getString(R.string.quiz_temp_na)
+        binding.tvQuizHumidity.text = status.humidityPercent?.let {
+            getString(R.string.quiz_humidity_format, it)
+        } ?: getString(R.string.quiz_humidity_na)
+        binding.tvQuizRain.text = status.rainMm?.let {
+            getString(R.string.quiz_rain_format, it)
+        } ?: getString(R.string.quiz_rain_na)
+        binding.tvQuizAirQuality.text = status.pm25?.let {
+            getString(R.string.quiz_pm25_format, it)
+        } ?: status.windKmh?.let {
+            getString(R.string.quiz_wind_format, it)
+        } ?: getString(R.string.quiz_pm25_na)
+
+        val forecast = status.hourlyForecast.ifEmpty { EnvironmentRepository.buildDefaultForecast() }
+        binding.tvQuizForecastSummary.text = status.forecastSummary.ifBlank {
+            EnvironmentRepository.buildForecastSummary(forecast)
+        }
+        binding.weatherForecastChart.setForecast(forecast)
+
+        val focusLabel = EnvironmentRepository.hazardDisplayName(status.dominantHazardCategory)
+        binding.tvQuizFocus.text = getString(R.string.quiz_focus_format, focusLabel)
     }
 
     override fun onDestroyView() {
+        cooldownTickerJob?.cancel()
+        cooldownTickerJob = null
         super.onDestroyView()
         _binding = null
     }

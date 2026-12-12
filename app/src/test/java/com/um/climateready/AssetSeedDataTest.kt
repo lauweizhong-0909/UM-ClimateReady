@@ -81,9 +81,14 @@ class AssetSeedDataTest {
         scenarios.forEach { s ->
             assertNotNull(s.id)
             assertNotNull(s.scenario)
+            assertNotNull("questionType must be set for ${s.id}", s.questionType)
             assertEquals(4, s.options.size)
             assertTrue(s.correctOptionId in listOf("A", "B", "C", "D"))
             assertNotNull(s.explanation)
+            if (s.imageAsset.isNotBlank()) {
+                val imgFile = File("src/main/res/drawable-nodpi/${s.imageAsset}.jpg")
+                assertTrue("Missing drawable for ${s.id}: ${imgFile.path}", imgFile.exists())
+            }
         }
     }
 

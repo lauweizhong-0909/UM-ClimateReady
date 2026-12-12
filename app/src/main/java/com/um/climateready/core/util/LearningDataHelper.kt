@@ -5,6 +5,7 @@ import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import com.um.climateready.core.model.KnowledgeCheck
 import com.um.climateready.core.model.LearningUnit
+import com.um.climateready.core.model.LessonVisual
 
 /**
  * Pure Kotlin helper functions for Module 2 (Micro-Learning) JSON parsing,
@@ -53,7 +54,8 @@ object LearningDataHelper {
             val parsed: List<LearningUnit>? = gson.fromJson(root, unitListType)
             parsed.orEmpty()
                 .mapNotNull { unit -> sanitizeUnitOrNull(unit) }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            SafeLog.w("LearningDataHelper", "Failed to parse learning units JSON", e)
             emptyList()
         }
     }
@@ -79,7 +81,8 @@ object LearningDataHelper {
                     question = q,
                     options = options,
                     correctOptionId = kc.correctOptionId.orEmpty().trim(),
-                    explanation = sanitizeDisplayText(kc.explanation)
+                    explanation = sanitizeDisplayText(kc.explanation),
+                    visual = sanitizeVisual(kc.visual)
                 )
             }
         }
@@ -95,9 +98,40 @@ object LearningDataHelper {
             umStudentTip = sanitizeDisplayText(unit.umStudentTip),
             knowledgeCheck = sanitizedKnowledgeCheck,
             takeaway = sanitizeDisplayText(unit.takeaway),
-            isCompleted = false
+            isCompleted = false,
+            unitVisual = sanitizeVisual(unit.unitVisual),
+            summaryVisual = sanitizeVisual(unit.summaryVisual),
+            exampleVisual = sanitizeVisual(unit.exampleVisual),
+            tipVisual = sanitizeVisual(unit.tipVisual),
+            takeawayVisual = sanitizeVisual(unit.takeawayVisual)
         )
     }
+
+    /**
+     * Normalizes a [LessonVisual] record, returning null when [LessonVisual.imageResName] is blank.
+     */
+    fun sanitizeVisual(visual: LessonVisual?): LessonVisual? {
+        if (visual == null) return null
+        val resName = visual.imageResName.orEmpty().trim().lowercase()
+        if (resName.isEmpty()) return null
+        return LessonVisual(
+            imageResName = resName,
+            altText = sanitizeDisplayText(visual.altText),
+            caption = sanitizeDisplayText(visual.caption)
+        )
+    }
+
+    /**
+     * Returns all 6 visual slots of a [LearningUnit] paired with their section label.
+     */
+    fun getVisualSlots(unit: LearningUnit): List<Pair<String, LessonVisual?>> = listOf(
+        "unitVisual" to unit.unitVisual,
+        "summaryVisual" to unit.summaryVisual,
+        "exampleVisual" to unit.exampleVisual,
+        "tipVisual" to unit.tipVisual,
+        "knowledgeCheck.visual" to unit.knowledgeCheck?.visual,
+        "takeawayVisual" to unit.takeawayVisual
+    )
 
     /**
      * Strips leftover PDF page-footer strings and normalizes whitespace.

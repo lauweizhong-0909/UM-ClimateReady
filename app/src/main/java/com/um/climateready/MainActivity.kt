@@ -1,32 +1,60 @@
 package com.um.climateready
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.um.climateready.core.notification.WeatherAlertScheduler
+import com.um.climateready.core.util.DeviceLocationProvider
+import com.um.climateready.core.util.DisplayRefreshHelper
+import com.um.climateready.core.util.ThemePreferences
+import com.um.climateready.data.repository.AiQuizCacheRepository
+import com.um.climateready.data.repository.AssessmentRepository
+import com.um.climateready.data.repository.EnvironmentRepository
 import com.um.climateready.databinding.ActivityMainBinding
+import com.um.climateready.feature.assessment.AssessmentActivity
 import com.um.climateready.feature.explorer.ExplorerFragment
 import com.um.climateready.feature.learning.LearningFragment
 import com.um.climateready.feature.quiz.QuizFragment
 import com.um.climateready.feature.resources.ResourcesFragment
 import com.um.climateready.feature.shell.HomeFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var pendingRecommendedUnitId: String? = null
 
+    private val locationAndNotificationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            EnvironmentRepository(applicationContext).fetchLiveFromNetwork()
+            WeatherAlertScheduler.runImmediateCheck(applicationContext)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemePreferences.applySavedTheme(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        DisplayRefreshHelper.enableHighRefreshRate(this)
+        WeatherAlertScheduler.scheduleAll(applicationContext)
 
         val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
@@ -93,8 +121,56 @@ class MainActivity : AppCompatActivity() {
                 R.id.navigation_home
             }
             binding.bottomNavigation.menu.findItem(targetTab)?.isChecked = true
+
+            // Auto-generate this hour's 3 live AI quiz questions on app launch (enforces 1-hour cooldown)
+            lifecycleScope.launch(Dispatchers.IO) {
+                AiQuizCacheRepository.preloadCache(applicationContext)
+                AiQuizCacheRepository.prefetchOnAppOpen(applicationContext)
+                WeatherAlertScheduler.runImmediateCheck(applicationContext)
+            }
+            requestLocationAndNotificationPermissionsIfNeeded()
+
+            // First-time launch gate: require completing the Pre-Assessment before using the app
+            if (AssessmentRepository(this).getLatestPreAttempt() == null) {
+                startActivity(
+                    Intent(this, AssessmentActivity::class.java).apply {
+                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_PRE)
+                        putExtra(AssessmentActivity.EXTRA_MANDATORY_PRE, true)
+                    }
+                )
+            }
         } else {
             pendingRecommendedUnitId = savedInstanceState.getString(STATE_PENDING_UNIT_ID)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Keep persisted location fresh whenever the user opens/resumes the app so background alerts stay accurate
+        lifecycleScope.launch(Dispatchers.IO) {
+            AiQuizCacheRepository.preloadCache(applicationContext)
+            DeviceLocationProvider.resolveCurrentOrSavedLocation(applicationContext)
+        }
+    }
+
+    private fun requestLocationAndNotificationPermissionsIfNeeded() {
+        val needed = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            needed.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (needed.isNotEmpty()) {
+            locationAndNotificationLauncher.launch(needed.toTypedArray())
         }
     }
 

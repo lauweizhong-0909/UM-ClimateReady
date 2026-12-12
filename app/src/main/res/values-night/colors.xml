@@ -31,10 +31,6 @@
     <color name="learning_example_bg">#2C2412</color>
     <color name="learning_example_title">#FFD54F</color>
     <color name="learning_example_body">#F5E6C4</color>
-    <color name="learning_tip_bg">#17301C</color>
-    <color name="learning_tip_title">#A5D6A7</color>
-    <color name="learning_tip_body">#D7EED9</color>
-    <color name="learning_tip_stroke">#4C8C4A</color>
     <color name="learning_kc_accent">#90CAF9</color>
     <color name="learning_explanation_bg">#14293D</color>
     <color name="learning_explanation_text">#BBDEFB</color>
@@ -42,4 +38,8 @@
     <color name="learning_answer_wrong_bg">#C62828</color>
     <color name="learning_complete_bg">#2E7D32</color>
     <color name="learning_incomplete_bg">#1B5E20</color>
+    <color name="learning_visual_bg">#232925</color>
+    <color name="learning_visual_border">#3E4A42</color>
+    <color name="learning_takeaway_visual_border">#4B7396</color>
+    <color name="learning_takeaway_caption_text">#D8E6F3</color>
 </resources>

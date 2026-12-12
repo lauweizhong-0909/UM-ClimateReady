@@ -8,25 +8,34 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
+import com.um.climateready.core.model.DataSourceStatus
+import com.um.climateready.core.model.EnvironmentalStatus
+import com.um.climateready.core.notification.WeatherAlertScheduler
+import com.um.climateready.core.notification.WeatherNotificationHelper
+import com.um.climateready.core.util.AiApiPreferences
+import com.um.climateready.core.util.DeviceAreaLocation
+import com.um.climateready.core.util.DeviceLocationProvider
 import com.um.climateready.core.util.ResultColorMapper
-import com.um.climateready.core.util.ScoreBand
-import com.um.climateready.core.util.ScoringEngine
-import com.um.climateready.data.repository.AssessmentRepository
-import com.um.climateready.data.repository.EnvironmentRepository
-import com.um.climateready.data.repository.LearningRepository
+import com.um.climateready.core.util.ThemePreferences
+import com.um.climateready.databinding.DialogHomeSettingsBinding
 import com.um.climateready.databinding.FragmentHomeBinding
 import com.um.climateready.feature.assessment.AssessmentActivity
+import com.um.climateready.feature.quiz.AiQuestionClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var assessmentRepository: AssessmentRepository
-    private lateinit var learningRepository: LearningRepository
-    private lateinit var environmentRepository: EnvironmentRepository
+    private val viewModel: HomeViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -34,59 +43,148 @@ class HomeFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
-        assessmentRepository = AssessmentRepository(requireContext())
-        learningRepository = LearningRepository(requireContext())
-        environmentRepository = EnvironmentRepository(requireContext())
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // 1. Navigation Shortcuts
         binding.btnViewLessons.setOnClickListener {
             (activity as? MainActivity)?.switchTab(R.id.navigation_learning)
         }
-
         binding.cardActionQuiz.setOnClickListener {
             (activity as? MainActivity)?.switchTab(R.id.navigation_quiz)
         }
-
         binding.cardActionExplorer.setOnClickListener {
             (activity as? MainActivity)?.switchTab(R.id.navigation_explorer)
         }
-
         binding.cardActionResources.setOnClickListener {
             (activity as? MainActivity)?.switchTab(R.id.navigation_resources)
         }
-
         binding.cardEnvStatus.setOnClickListener {
-            (activity as? MainActivity)?.switchTab(R.id.navigation_explorer)
+            (activity as? MainActivity)?.switchTab(R.id.navigation_quiz)
+        }
+        binding.cardAssessment.setOnClickListener {
+            openAssessmentHub()
+        }
+        binding.btnHomeSettings.setOnClickListener {
+            showThemeSettingsDialog()
         }
 
-        updateDashboardUI()
+        viewModel.dashboardState.observe(viewLifecycleOwner) { state ->
+            renderDashboardState(state)
+        }
+        viewModel.refreshDashboard()
+    }
+
+    private fun formatAreaStatus(area: DeviceAreaLocation): String {
+        val sourceLabel = if (area.isFromDevice) {
+            getString(R.string.settings_location_source_device)
+        } else {
+            getString(R.string.settings_location_source_default)
+        }
+        return getString(R.string.settings_location_area_format, area.areaLabel, sourceLabel)
+    }
+
+    private fun showThemeSettingsDialog() {
+        val ctx = requireContext()
+        val dialogBinding = DialogHomeSettingsBinding.inflate(layoutInflater)
+
+        when (ThemePreferences.getSavedMode(ctx)) {
+            ThemePreferences.MODE_LIGHT -> dialogBinding.rbThemeLight.isChecked = true
+            ThemePreferences.MODE_DARK -> dialogBinding.rbThemeDark.isChecked = true
+            else -> dialogBinding.rbThemeSystem.isChecked = true
+        }
+
+        val savedUserKey = AiApiPreferences.getUserEnteredKey(ctx)
+        dialogBinding.etSettingsApiKey.setText(savedUserKey)
+        dialogBinding.tvApiKeyStatus.text = when {
+            savedUserKey.isNotBlank() -> getString(R.string.settings_api_status_custom)
+            AiApiPreferences.hasApiKey(ctx) -> getString(R.string.settings_api_status_buildconfig)
+            else -> getString(R.string.settings_api_status_none)
+        }
+
+        dialogBinding.tvSettingsLocationStatus.text =
+            formatAreaStatus(DeviceLocationProvider.getSavedOrDefaultLocation(ctx))
+        dialogBinding.switchWeatherAlerts.isChecked = WeatherNotificationHelper.isAlertsEnabled(ctx)
+
+        dialogBinding.btnRefreshLocation.setOnClickListener {
+            dialogBinding.btnRefreshLocation.isEnabled = false
+            dialogBinding.tvSettingsLocationStatus.text = getString(R.string.settings_location_refreshing)
+            viewLifecycleOwner.lifecycleScope.launch {
+                val updated = viewModel.refreshSavedLocation()
+                dialogBinding.tvSettingsLocationStatus.text = formatAreaStatus(updated)
+                dialogBinding.btnRefreshLocation.isEnabled = true
+                viewModel.refreshDashboard()
+            }
+        }
+
+        dialogBinding.btnTestApiKey.setOnClickListener {
+            val entered = dialogBinding.etSettingsApiKey.text?.toString()?.trim().orEmpty()
+            val candidateKey = entered.ifBlank { AiApiPreferences.getEffectiveApiKey(ctx) }
+            if (candidateKey.isBlank()) {
+                dialogBinding.tvApiKeyStatus.text = getString(R.string.settings_api_enter_first)
+                dialogBinding.tvApiKeyStatus.setTextColor(ContextCompat.getColor(ctx, R.color.score_red))
+                return@setOnClickListener
+            }
+
+            dialogBinding.btnTestApiKey.isEnabled = false
+            dialogBinding.tvApiKeyStatus.text = getString(R.string.settings_api_testing)
+            dialogBinding.tvApiKeyStatus.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                val (ok, msg) = withContext(Dispatchers.IO) {
+                    AiQuestionClient(candidateKey).testConnection(AiApiPreferences.DEFAULT_MODEL)
+                }
+                dialogBinding.btnTestApiKey.isEnabled = true
+                dialogBinding.tvApiKeyStatus.text = if (ok) "✓ $msg" else "✕ $msg"
+                dialogBinding.tvApiKeyStatus.setTextColor(
+                    ContextCompat.getColor(ctx, if (ok) R.color.score_green else R.color.score_red)
+                )
+            }
+        }
+
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.settings_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.settings_cancel, null)
+            .setPositiveButton(R.string.settings_save) { _, _ ->
+                val enteredKey = dialogBinding.etSettingsApiKey.text?.toString()?.trim().orEmpty()
+                AiApiPreferences.saveUserApiKey(ctx, enteredKey)
+
+                val alertsEnabled = dialogBinding.switchWeatherAlerts.isChecked
+                WeatherNotificationHelper.setAlertsEnabled(ctx, alertsEnabled)
+                WeatherAlertScheduler.scheduleAll(ctx)
+
+                val selectedMode = when (dialogBinding.rgSettingsTheme.checkedRadioButtonId) {
+                    dialogBinding.rbThemeLight.id -> ThemePreferences.MODE_LIGHT
+                    dialogBinding.rbThemeDark.id -> ThemePreferences.MODE_DARK
+                    else -> ThemePreferences.MODE_SYSTEM
+                }
+                ThemePreferences.saveAndApply(ctx, selectedMode)
+            }
+            .show()
+    }
+
+    private fun openAssessmentHub() {
+        val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
+            putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_HUB)
+        }
+        startActivity(intent)
     }
 
     override fun onResume() {
         super.onResume()
-        updateDashboardUI()
+        viewModel.refreshDashboard()
     }
 
-    private fun updateDashboardUI() {
+    private fun renderDashboardState(state: HomeDashboardState) {
         if (_binding == null) return
 
-        // --- 0. Environmental Status Banner ---
-        val envStatus = environmentRepository.fetchEnvironmentalStatus()
-        binding.tvStatusBadge.text = when (envStatus.statusBadge) {
-            com.um.climateready.core.model.DataSourceStatus.LIVE -> "LIVE • ${envStatus.locationLabel}"
-            com.um.climateready.core.model.DataSourceStatus.CACHED -> "CACHED • ${envStatus.locationLabel}"
-            com.um.climateready.core.model.DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE • ${envStatus.locationLabel}"
-        }
-        binding.tvStatusDesc.text = envStatus.readingValue
+        bindEnvironmentalBanner(state.envStatus)
 
-        // --- 1. Learning Progress Card ---
-        val totalCount = learningRepository.getTotalUnitCount().let { if (it > 0) it else 12 }
-        val completedCount = learningRepository.getCompletedCount().coerceAtMost(totalCount)
+        val totalCount = state.totalUnits
+        val completedCount = state.completedUnits
         binding.progressLearning.max = totalCount
         binding.progressLearning.progress = completedCount
         binding.tvLearningProgressText.text = getString(
@@ -100,71 +198,50 @@ class HomeFragment : Fragment() {
             else -> getString(R.string.home_btn_resume_learning)
         }
 
-        // --- 2. Assessment Status & Post-Test Unlock ---
-        val preAttempt = assessmentRepository.getLatestPreAttempt()
-        val postAttempt = assessmentRepository.getLatestPostAttempt()
-        val unlockStatus = assessmentRepository.getPostTestUnlockStatus()
+        val preAttempt = state.preAttempt
+        val postAttempt = state.postAttempt
+        val unlockStatus = state.unlockStatus
 
         when {
-            // Case A: Both Pre and Post Assessments are Completed
             preAttempt != null && postAttempt != null -> {
                 val score = postAttempt.totalScore
-                binding.tvAssessmentScoreBadge.text = "Post: $score / 9"
+                binding.tvAssessmentScoreBadge.text = getString(R.string.home_assessment_post_badge_format, score)
                 applyScoreBadgeColor(score)
 
-                binding.tvAssessmentDesc.text =
-                    "Pre: ${preAttempt.totalScore}/9  •  Post: ${postAttempt.totalScore}/9. Review your climate literacy growth and knowledge comparison."
+                binding.tvAssessmentDesc.text = getString(
+                    R.string.home_assessment_both_done_desc,
+                    score
+                )
                 binding.tvAssessmentUnlockHint.visibility = View.GONE
-                binding.btnTakeAssessment.text = "View Comparison & Certificate"
-                binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_COMPARISON)
-                    }
-                    startActivity(intent)
-                }
+                binding.btnTakeAssessment.text = getString(R.string.home_btn_open_assessment)
+                binding.btnTakeAssessment.setOnClickListener { openAssessmentHub() }
             }
 
-            // Case B: Pre-Assessment Completed & Post-Assessment is UNLOCKED
             preAttempt != null && unlockStatus.isUnlocked -> {
                 val score = preAttempt.totalScore
-                binding.tvAssessmentScoreBadge.text = "Pre: $score / 9"
+                binding.tvAssessmentScoreBadge.text = getString(R.string.home_assessment_pre_badge_format, score)
                 applyScoreBadgeColor(score)
 
-                binding.tvAssessmentDesc.text =
-                    "Baseline established (${score}/9). You have completed sufficient micro-learning units to take the final Post-Assessment!"
+                binding.tvAssessmentDesc.text = getString(R.string.home_assessment_unlocked_desc, score)
                 binding.tvAssessmentUnlockHint.visibility = View.VISIBLE
-                binding.tvAssessmentUnlockHint.text = "🎉 Post-Assessment is unlocked! Ready to test your progress?"
-                binding.btnTakeAssessment.text = "Take Post-Assessment"
-                binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_POST)
-                    }
-                    startActivity(intent)
-                }
+                binding.tvAssessmentUnlockHint.text = getString(R.string.home_assessment_unlocked_hint)
+                binding.btnTakeAssessment.text = getString(R.string.home_btn_open_assessment)
+                binding.btnTakeAssessment.setOnClickListener { openAssessmentHub() }
             }
 
-            // Case C: Pre-Assessment Completed, but Post-Assessment is LOCKED
             preAttempt != null -> {
                 val score = preAttempt.totalScore
-                binding.tvAssessmentScoreBadge.text = "Pre: $score / 9"
+                binding.tvAssessmentScoreBadge.text = getString(R.string.home_assessment_pre_badge_format, score)
                 applyScoreBadgeColor(score)
 
-                binding.tvAssessmentDesc.text =
-                    "Baseline score: ${score}/9. Study micro-learning modules to unlock the final post-assessment verification."
+                binding.tvAssessmentDesc.text = getString(R.string.home_assessment_locked_desc, score)
                 binding.tvAssessmentUnlockHint.visibility = View.VISIBLE
                 val needed = maxOf(0, unlockStatus.requiredTotal - unlockStatus.completedTotal)
-                binding.tvAssessmentUnlockHint.text =
-                    "Unlock requirement: complete $needed more learning units (>=2 per climate topic)."
-                binding.btnTakeAssessment.text = "Retake Assessment"
-                binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_PRE)
-                    }
-                    startActivity(intent)
-                }
+                binding.tvAssessmentUnlockHint.text = getString(R.string.home_assessment_locked_hint, needed)
+                binding.btnTakeAssessment.text = getString(R.string.home_btn_open_assessment)
+                binding.btnTakeAssessment.setOnClickListener { openAssessmentHub() }
             }
 
-            // Case D: Not Assessed Yet
             else -> {
                 binding.tvAssessmentScoreBadge.text = getString(R.string.home_assessment_not_assessed)
                 binding.tvAssessmentScoreBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
@@ -175,14 +252,19 @@ class HomeFragment : Fragment() {
                 binding.tvAssessmentDesc.text = getString(R.string.home_assessment_card_desc)
                 binding.tvAssessmentUnlockHint.visibility = View.GONE
                 binding.btnTakeAssessment.text = getString(R.string.home_btn_start_assessment)
-                binding.btnTakeAssessment.setOnClickListener {
-                    val intent = Intent(requireContext(), AssessmentActivity::class.java).apply {
-                        putExtra(AssessmentActivity.EXTRA_INITIAL_MODE, AssessmentActivity.MODE_START_PRE)
-                    }
-                    startActivity(intent)
-                }
+                binding.btnTakeAssessment.setOnClickListener { openAssessmentHub() }
             }
         }
+    }
+
+    private fun bindEnvironmentalBanner(envStatus: EnvironmentalStatus) {
+        val prefix = when (envStatus.statusBadge) {
+            DataSourceStatus.LIVE -> "LIVE"
+            DataSourceStatus.CACHED -> "CACHED"
+            DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE"
+        }
+        binding.tvStatusBadge.text = getString(R.string.home_status_badge_format, prefix, envStatus.locationLabel)
+        binding.tvStatusDesc.text = envStatus.readingValue
     }
 
     private fun applyScoreBadgeColor(score: Int) {

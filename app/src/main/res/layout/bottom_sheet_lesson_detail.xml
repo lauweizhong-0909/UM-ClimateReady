@@ -6,22 +6,21 @@
     android:id="@+id/scroll_lesson_detail"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/bg_light"
     android:clipToPadding="false">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp"
-        android:paddingBottom="40dp">
+        android:padding="16dp"
+        android:paddingBottom="36dp">
 
         <!-- Drag handle -->
         <View
             android:layout_width="40dp"
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="14dp"
             android:background="@color/divider_line" />
 
         <!-- Category badge -->
@@ -29,7 +28,8 @@
             android:id="@+id/tv_detail_category_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/climate_green_container"
+            android:background="@drawable/bg_pill_rounded"
+            android:backgroundTint="@color/climate_green_container"
             android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
             android:textColor="@color/learning_accent_text"
@@ -43,271 +43,517 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:textAppearance="?attr/textAppearanceTitleLarge"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
             android:textStyle="bold"
             tools:text="Understanding Heavy Rainfall" />
 
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="14dp"
-            android:layout_marginBottom="14dp"
-            android:background="@color/divider_line" />
-
-        <!-- Summary section -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/learning_section_summary"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_detail_summary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:lineSpacingMultiplier="1.4"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            tools:text="Summary text" />
-
-        <!-- Real-World Example card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/learning_example_bg"
-            app:cardCornerRadius="10dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/um_gold"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/learning_section_example"
-                    android:textColor="@color/learning_example_title"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_detail_real_world_example"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:lineSpacingMultiplier="1.4"
-                    android:textColor="@color/learning_example_body"
-                    android:textSize="13sp"
-                    tools:text="Real world example" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- UM Student Tip card -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Unit Hero Visual -->
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_detail_hero_visual"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            app:cardBackgroundColor="@color/learning_tip_bg"
-            app:cardCornerRadius="10dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/learning_tip_stroke"
-            app:strokeWidth="1dp">
+            android:adjustViewBounds="true"
+            android:background="@color/learning_visual_bg"
+            android:maxHeight="180dp"
+            android:padding="1dp"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+            app:strokeColor="@color/learning_visual_border"
+            app:strokeWidth="1dp"
+            tools:src="@drawable/ic_learning_placeholder" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/tv_detail_hero_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_tertiary"
+            android:textSize="11sp"
+            tools:text="Tropical convective storm over Kuala Lumpur" />
+
+        <!-- MD3 Tabbed Navigation (reduces vertical scroll height >50%) -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tab_lesson_sections"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@color/card_surface"
+            app:tabMode="fixed"
+            app:tabGravity="fill"
+            app:tabIndicatorColor="@color/climate_green_primary"
+            app:tabSelectedTextColor="@color/climate_green_primary"
+            app:tabTextColor="@color/text_secondary">
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
+                android:text="📖 Overview" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/learning_section_um_tip"
-                    android:textColor="@color/learning_tip_title"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="💡 Campus Tip" />
 
-                <TextView
-                    android:id="@+id/tv_detail_um_tip"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:lineSpacingMultiplier="1.4"
-                    android:textColor="@color/learning_tip_body"
-                    android:textSize="13sp"
-                    tools:text="UM student tip" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="✍️ Quiz" />
+        </com.google.android.material.tabs.TabLayout>
 
-        <!-- CCNA Knowledge Check card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_knowledge_check"
+        <!-- ==================== TAB 1: OVERVIEW (Summary + Key Takeaway) ==================== -->
+        <LinearLayout
+            android:id="@+id/section_tab_overview"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/card_surface"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/learning_kc_accent"
-            app:strokeWidth="1dp">
+            android:orientation="vertical">
 
-            <LinearLayout
+            <!-- Summary Card -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                app:cardBackgroundColor="@color/card_surface"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/divider_line"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/learning_section_knowledge_check"
-                    android:textColor="@color/learning_kc_accent"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_kc_question"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingMultiplier="1.4"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    tools:text="Question?" />
-
-                <!-- Option A -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_option_a"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="start|center_vertical"
-                    android:paddingVertical="10dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    app:strokeColor="@color/divider_line"
-                    tools:text="A. Option" />
-
-                <!-- Option B -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_option_b"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="start|center_vertical"
-                    android:paddingVertical="10dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    app:strokeColor="@color/divider_line"
-                    tools:text="B. Option" />
-
-                <!-- Option C -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_option_c"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="start|center_vertical"
-                    android:paddingVertical="10dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    app:strokeColor="@color/divider_line"
-                    tools:text="C. Option" />
-
-                <!-- Option D -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_option_d"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="start|center_vertical"
-                    android:paddingVertical="10dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    app:strokeColor="@color/divider_line"
-                    tools:text="D. Option" />
-
-                <!-- Explanation (hidden until an option is selected) -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_explanation"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/learning_explanation_bg"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="0dp">
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
                     <TextView
-                        android:id="@+id/tv_kc_explanation"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/learning_section_summary"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_summary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:lineSpacingMultiplier="1.4"
-                        android:padding="12dp"
-                        android:textColor="@color/learning_explanation_text"
-                        android:textSize="13sp"
-                        tools:text="Explanation" />
-                </com.google.android.material.card.MaterialCardView>
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="@color/text_secondary"
+                        tools:text="Summary text" />
 
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_summary_visual"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:adjustViewBounds="true"
+                        android:background="@color/learning_visual_bg"
+                        android:maxHeight="190dp"
+                        android:padding="1dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                        app:strokeColor="@color/learning_visual_border"
+                        app:strokeWidth="1dp"
+                        tools:src="@drawable/ic_learning_placeholder" />
 
-        <!-- Key Takeaway card -->
-        <com.google.android.material.card.MaterialCardView
+                    <TextView
+                        android:id="@+id/tv_summary_caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="11sp"
+                        tools:text="Summary illustration caption" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Key Takeaway Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="@color/um_navy"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/learning_section_takeaway"
+                        android:textColor="@color/um_gold"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_takeaway"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="@color/white"
+                        tools:text="Takeaway" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_takeaway_visual"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:adjustViewBounds="true"
+                        android:background="@color/um_navy"
+                        android:maxHeight="120dp"
+                        android:padding="1dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                        app:strokeColor="@color/learning_takeaway_visual_border"
+                        app:strokeWidth="1dp"
+                        tools:src="@drawable/ic_learning_placeholder" />
+
+                    <TextView
+                        android:id="@+id/tv_takeaway_caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/learning_takeaway_caption_text"
+                        android:textSize="11sp"
+                        tools:text="Key takeaway visual" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+
+        <!-- ==================== TAB 2: CAMPUS TIP (UM Tip Callout + Example) ==================== -->
+        <LinearLayout
+            android:id="@+id/section_tab_campus_tip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/um_navy"
-            app:cardCornerRadius="10dp"
-            app:cardElevation="0dp">
+            android:orientation="vertical">
 
-            <LinearLayout
+            <!-- High-Visibility UM Student Tip Callout Box -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
+                app:cardBackgroundColor="#FFF8E1"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/um_gold"
+                app:strokeWidth="1.5dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/learning_section_takeaway"
-                    android:textColor="@color/um_gold"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_detail_takeaway"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:lineSpacingMultiplier="1.4"
-                    android:textColor="@color/white"
-                    android:textSize="14sp"
-                    tools:text="Takeaway" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_marginEnd="8dp"
+                            android:contentDescription="@string/learning_section_um_tip"
+                            android:src="@drawable/ic_lightbulb" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/learning_section_um_tip"
+                            android:textColor="#5D4037"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_detail_um_tip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="#3E2723"
+                        tools:text="UM student tip" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_tip_visual"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:adjustViewBounds="true"
+                        android:background="@color/learning_visual_bg"
+                        android:maxHeight="190dp"
+                        android:padding="1dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                        app:strokeColor="@color/um_gold"
+                        app:strokeWidth="1dp"
+                        tools:src="@drawable/ic_learning_placeholder" />
+
+                    <TextView
+                        android:id="@+id/tv_tip_caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="#5D4037"
+                        android:textSize="11sp"
+                        tools:text="UM tip caption" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Real-World Example Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="@color/learning_example_bg"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/divider_line"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/learning_section_example"
+                        android:textColor="@color/learning_example_title"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_real_world_example"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="@color/learning_example_body"
+                        tools:text="Real world example" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_example_visual"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:adjustViewBounds="true"
+                        android:background="@color/learning_visual_bg"
+                        android:maxHeight="190dp"
+                        android:padding="1dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                        app:strokeColor="@color/learning_visual_border"
+                        app:strokeWidth="1dp"
+                        tools:src="@drawable/ic_learning_placeholder" />
+
+                    <TextView
+                        android:id="@+id/tv_example_caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/learning_example_body"
+                        android:textSize="11sp"
+                        tools:text="Example caption" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+
+        <!-- ==================== TAB 3: QUIZ (CCNA Knowledge Check) ==================== -->
+        <LinearLayout
+            android:id="@+id/section_tab_quiz"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
+
+            <!-- CCNA Knowledge Check card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_knowledge_check"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/card_surface"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/learning_kc_accent"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/learning_section_knowledge_check"
+                        android:textColor="@color/learning_kc_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_kc_question"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        tools:text="Question?" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_kc_visual"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:adjustViewBounds="true"
+                        android:background="@color/learning_visual_bg"
+                        android:maxHeight="140dp"
+                        android:padding="1dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.UMClimateReady.SectionImage"
+                        app:strokeColor="@color/learning_visual_border"
+                        app:strokeWidth="1dp"
+                        tools:src="@drawable/ic_learning_placeholder" />
+
+                    <TextView
+                        android:id="@+id/tv_kc_caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="11sp"
+                        tools:text="Knowledge check visual cue" />
+
+                    <!-- Option A -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_option_a"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="start|center_vertical"
+                        android:singleLine="false"
+                        android:maxLines="4"
+                        android:ellipsize="none"
+                        android:lineSpacingExtra="2dp"
+                        android:paddingVertical="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/divider_line"
+                        tools:text="A. Option" />
+
+                    <!-- Option B -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_option_b"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="start|center_vertical"
+                        android:singleLine="false"
+                        android:maxLines="4"
+                        android:ellipsize="none"
+                        android:lineSpacingExtra="2dp"
+                        android:paddingVertical="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/divider_line"
+                        tools:text="B. Option" />
+
+                    <!-- Option C -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_option_c"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="start|center_vertical"
+                        android:singleLine="false"
+                        android:maxLines="4"
+                        android:ellipsize="none"
+                        android:lineSpacingExtra="2dp"
+                        android:paddingVertical="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/divider_line"
+                        tools:text="C. Option" />
+
+                    <!-- Option D -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_option_d"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="start|center_vertical"
+                        android:singleLine="false"
+                        android:maxLines="4"
+                        android:ellipsize="none"
+                        android:lineSpacingExtra="2dp"
+                        android:paddingVertical="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/divider_line"
+                        tools:text="D. Option" />
+
+                    <!-- Explanation (hidden until an option is selected) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_explanation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/learning_explanation_bg"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="0dp">
+
+                        <TextView
+                            android:id="@+id/tv_kc_explanation"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:lineSpacingExtra="4dp"
+                            android:padding="12dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="@color/learning_explanation_text"
+                            tools:text="Explanation" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
 
         <!-- Mark as Completed button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_mark_complete"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:padding="14dp"
             android:text="@string/learning_btn_mark_complete"
             android:textColor="@color/white"
