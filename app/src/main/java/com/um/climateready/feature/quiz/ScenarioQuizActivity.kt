@@ -139,11 +139,22 @@ class ScenarioQuizActivity : AppCompatActivity() {
             else -> question.category.uppercase()
         }
 
-        // JPJ Question Type Tag: [THEORY] in Blue vs [SITUATION] in Purple
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+        // Question Type Tag: [THEORY] in Blue vs [SITUATION] in Purple (high-contrast in Light & Dark modes)
         val (typeLabel, typeTextColor, typeBgColor) = if (question.questionType == QuestionType.THEORY) {
-            Triple("[THEORY]", Color.parseColor("#1565C0"), Color.parseColor("#E3F2FD"))
+            if (isNight) {
+                Triple("[THEORY]", Color.parseColor("#90CAF9"), Color.parseColor("#14293D"))
+            } else {
+                Triple("[THEORY]", Color.parseColor("#1565C0"), Color.parseColor("#E3F2FD"))
+            }
         } else {
-            Triple("[SITUATION]", Color.parseColor("#6A1B9A"), Color.parseColor("#F3E5F5"))
+            if (isNight) {
+                Triple("[SITUATION]", Color.parseColor("#CE93D8"), Color.parseColor("#2A1836"))
+            } else {
+                Triple("[SITUATION]", Color.parseColor("#6A1B9A"), Color.parseColor("#F3E5F5"))
+            }
         }
         binding.tvSessionTypeBadge.text = typeLabel
         binding.tvSessionTypeBadge.setTextColor(typeTextColor)
@@ -154,9 +165,17 @@ class ScenarioQuizActivity : AppCompatActivity() {
 
         // Live AI vs Offline Bank origin badge
         val (originLabel, originTextColor, originBgColor) = if (question.isAiGenerated) {
-            Triple("✨ AI LIVE", Color.parseColor("#00695C"), Color.parseColor("#E0F2F1"))
+            if (isNight) {
+                Triple("✨ AI LIVE", Color.parseColor("#80CBC4"), Color.parseColor("#12302D"))
+            } else {
+                Triple("✨ AI LIVE", Color.parseColor("#00695C"), Color.parseColor("#E0F2F1"))
+            }
         } else {
-            Triple("📚 BANK", Color.parseColor("#455A64"), Color.parseColor("#ECEFF1"))
+            if (isNight) {
+                Triple("📚 BANK", Color.parseColor("#CFD8DC"), Color.parseColor("#263238"))
+            } else {
+                Triple("📚 BANK", Color.parseColor("#455A64"), Color.parseColor("#ECEFF1"))
+            }
         }
         binding.tvSessionOriginBadge.text = originLabel
         binding.tvSessionOriginBadge.setTextColor(originTextColor)
@@ -224,9 +243,11 @@ class ScenarioQuizActivity : AppCompatActivity() {
     }
 
     private fun styleChoiceCardsAfterAnswer(selectedAnswer: String, correctAnswer: String) {
-        val green = Color.parseColor("#2E7D32")
+        val greenStroke = ContextCompat.getColor(this, R.color.score_green)
+        val greenBadgeFill = Color.parseColor("#2E7D32")
         val greenBg = ContextCompat.getColor(this, R.color.score_green_container)
-        val red = Color.parseColor("#C62828")
+        val redStroke = ContextCompat.getColor(this, R.color.score_red)
+        val redBadgeFill = Color.parseColor("#C62828")
         val redBg = ContextCompat.getColor(this, R.color.score_red_container)
         val stroke2dp = (2 * resources.displayMetrics.density).toInt()
 
@@ -235,15 +256,15 @@ class ScenarioQuizActivity : AppCompatActivity() {
             when {
                 id == correctAnswer -> {
                     card.strokeWidth = stroke2dp
-                    card.strokeColor = green
+                    card.strokeColor = greenStroke
                     card.setCardBackgroundColor(greenBg)
-                    ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(green))
+                    ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(greenBadgeFill))
                 }
                 id == selectedAnswer -> {
                     card.strokeWidth = stroke2dp
-                    card.strokeColor = red
+                    card.strokeColor = redStroke
                     card.setCardBackgroundColor(redBg)
-                    ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(red))
+                    ViewCompat.setBackgroundTintList(badge, ColorStateList.valueOf(redBadgeFill))
                 }
             }
         }
@@ -253,13 +274,13 @@ class ScenarioQuizActivity : AppCompatActivity() {
         val dialog = BottomSheetDialog(this)
         val sheetBinding = DialogExplanationBottomSheetBinding.inflate(layoutInflater)
 
-        val (statusText, statusColor, statusBgRes) = if (isCorrect) {
-            Triple("✓ Correct!", Color.parseColor("#2E7D32"), R.color.score_green_container)
+        val (statusText, statusColorRes, statusBgRes) = if (isCorrect) {
+            Triple("✓ Correct!", R.color.score_green, R.color.score_green_container)
         } else {
-            Triple("✕ Incorrect", Color.parseColor("#C62828"), R.color.score_red_container)
+            Triple("✕ Incorrect", R.color.score_red, R.color.score_red_container)
         }
         sheetBinding.tvExplanationStatus.text = statusText
-        sheetBinding.tvExplanationStatus.setTextColor(statusColor)
+        sheetBinding.tvExplanationStatus.setTextColor(ContextCompat.getColor(this, statusColorRes))
         ViewCompat.setBackgroundTintList(
             sheetBinding.tvExplanationStatus,
             ColorStateList.valueOf(ContextCompat.getColor(this, statusBgRes))

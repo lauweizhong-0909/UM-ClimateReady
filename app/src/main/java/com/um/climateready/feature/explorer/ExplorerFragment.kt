@@ -21,6 +21,7 @@ import com.google.android.material.tabs.TabLayoutMediator
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentExplorerBinding
 import com.um.climateready.databinding.ItemExplorerImpactBinding
+import kotlin.math.roundToInt
 
 class ExplorerFragment : Fragment() {
 
@@ -122,7 +123,7 @@ class ExplorerFragment : Fragment() {
 
         binding.sliderWarmingScenario.addOnChangeListener { _, value, fromUser ->
             if (!fromUser) return@addOnChangeListener
-            val key = when (value.toInt()) {
+            val key = when (value.roundToInt()) {
                 1 -> "2.0"
                 2 -> "3.0"
                 else -> "1.5"
