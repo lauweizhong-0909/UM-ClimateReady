@@ -37,6 +37,7 @@ class AssessmentActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAssessmentBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        window.setBackgroundDrawableResource(R.color.bg_light)
         DisplayRefreshHelper.enableHighRefreshRate(this)
 
         isMandatoryPre = intent.getBooleanExtra(EXTRA_MANDATORY_PRE, false)
