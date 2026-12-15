@@ -92,22 +92,19 @@ class AssessmentViewModel(application: Application) : AndroidViewModel(applicati
         if (loadedQuestions.isEmpty()) return false
 
         val savedDraft = repository.getDraft(type)
-        val hasSavedProgress = savedDraft != null &&
-            (savedDraft.answers.isNotEmpty() || savedDraft.currentIndex > 0)
+        val usableDraft = savedDraft?.takeIf {
+            it.answers.isNotEmpty() || it.currentIndex > 0
+        }
 
-        quizStartedAt = if (hasSavedProgress && savedDraft!!.startedAt > 0L) {
-            savedDraft.startedAt
+        quizStartedAt = if (usableDraft != null && usableDraft.startedAt > 0L) {
+            usableDraft.startedAt
         } else {
             System.currentTimeMillis()
         }
         _activeType.value = type
         _questions.value = loadedQuestions
-        _currentIndex.value = if (hasSavedProgress) {
-            savedDraft!!.currentIndex.coerceIn(0, loadedQuestions.lastIndex)
-        } else {
-            0
-        }
-        _answers.value = if (hasSavedProgress) savedDraft!!.answers else emptyMap()
+        _currentIndex.value = usableDraft?.currentIndex?.coerceIn(0, loadedQuestions.lastIndex) ?: 0
+        _answers.value = usableDraft?.answers ?: emptyMap()
         _currentScreen.value = AssessmentScreen.QUIZ
         return true
     }

@@ -316,16 +316,16 @@ class QuizFragment : Fragment() {
     private fun refreshLiveWeather(showToast: Boolean = false) {
         binding.btnRefreshLiveWeather.isEnabled = false
         viewModel.refreshLiveWeather { liveStatus ->
-            _binding?.let {
-                it.btnRefreshLiveWeather.isEnabled = true
-                if (showToast) {
-                    val msg = if (liveStatus.statusBadge == DataSourceStatus.LIVE) {
-                        "Updated live weather for ${liveStatus.locationLabel}."
-                    } else {
-                        "Offline: using cached weather for ${liveStatus.locationLabel}."
-                    }
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+            val b = _binding ?: return@refreshLiveWeather
+            val ctx = context ?: return@refreshLiveWeather
+            b.btnRefreshLiveWeather.isEnabled = true
+            if (showToast) {
+                val msg = if (liveStatus.statusBadge == DataSourceStatus.LIVE) {
+                    "Updated live weather for ${liveStatus.locationLabel}."
+                } else {
+                    "Offline: using cached weather for ${liveStatus.locationLabel}."
                 }
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
             }
         }
     }

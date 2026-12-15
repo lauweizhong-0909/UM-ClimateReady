@@ -16,9 +16,7 @@ val aiApiKey = (localProperties.getProperty("AI_API_KEY")
     ?: "").trim()
 android {
     namespace = "com.um.climateready"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.um.climateready"
@@ -41,6 +39,10 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     compileOptions {

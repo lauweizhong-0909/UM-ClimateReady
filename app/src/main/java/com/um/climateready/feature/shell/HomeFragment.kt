@@ -30,6 +30,7 @@ import com.um.climateready.feature.quiz.AiQuestionClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 class HomeFragment : Fragment() {
 
@@ -117,7 +118,7 @@ class HomeFragment : Fragment() {
         dialogBinding.sliderSettingsFontSize.value = initialFontIdx.toFloat()
         updateFontSliderLabels(initialFontIdx)
         dialogBinding.sliderSettingsFontSize.addOnChangeListener { _, value, _ ->
-            updateFontSliderLabels(value.toInt())
+            updateFontSliderLabels(value.roundToInt())
         }
         dialogBinding.tvFontStopSystem.setOnClickListener { dialogBinding.sliderSettingsFontSize.value = 0f }
         dialogBinding.tvFontStopNormal.setOnClickListener { dialogBinding.sliderSettingsFontSize.value = 1f }
@@ -141,6 +142,7 @@ class HomeFragment : Fragment() {
             dialogBinding.tvSettingsLocationStatus.text = getString(R.string.settings_location_refreshing)
             viewLifecycleOwner.lifecycleScope.launch {
                 val updated = viewModel.refreshSavedLocation()
+                if (!isAdded || _binding == null) return@launch
                 dialogBinding.tvSettingsLocationStatus.text = formatAreaStatus(updated)
                 dialogBinding.btnRefreshLocation.isEnabled = true
                 viewModel.refreshDashboard()
@@ -164,6 +166,7 @@ class HomeFragment : Fragment() {
                 val (ok, msg) = withContext(Dispatchers.IO) {
                     AiQuestionClient(candidateKey).testConnection(AiApiPreferences.DEFAULT_MODEL)
                 }
+                if (!isAdded || _binding == null) return@launch
                 dialogBinding.btnTestApiKey.isEnabled = true
                 dialogBinding.tvApiKeyStatus.text = if (ok) "✓ $msg" else "✕ $msg"
                 dialogBinding.tvApiKeyStatus.setTextColor(
@@ -192,7 +195,7 @@ class HomeFragment : Fragment() {
                 ThemePreferences.saveAndApply(ctx, selectedMode)
 
                 val selectedFontMode = FontScalePreferences.sliderIndexToMode(
-                    dialogBinding.sliderSettingsFontSize.value.toInt()
+                    dialogBinding.sliderSettingsFontSize.value.roundToInt()
                 )
                 if (selectedFontMode != previousFontMode) {
                     FontScalePreferences.saveMode(ctx, selectedFontMode)

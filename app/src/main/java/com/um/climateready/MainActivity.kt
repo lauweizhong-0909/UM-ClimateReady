@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var pendingRecommendedUnitId: String? = null
+    private var hasRequestedStartupPermissions: Boolean = false
 
     private val locationAndNotificationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -135,7 +136,6 @@ class MainActivity : AppCompatActivity() {
                 AiQuizCacheRepository.prefetchOnAppOpen(applicationContext)
                 WeatherAlertScheduler.runImmediateCheck(applicationContext)
             }
-            requestLocationAndNotificationPermissionsIfNeeded()
 
             // First-time launch gate: require completing the Pre-Assessment before using the app
             if (AssessmentRepository(this).getLatestPreAttempt() == null) {
@@ -148,11 +148,17 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             pendingRecommendedUnitId = savedInstanceState.getString(STATE_PENDING_UNIT_ID)
+            hasRequestedStartupPermissions = savedInstanceState.getBoolean(STATE_REQUESTED_PERMS, false)
         }
     }
 
     override fun onResume() {
         super.onResume()
+        // Only prompt for location/notification permissions once the user is past the mandatory Pre-Assessment
+        if (!hasRequestedStartupPermissions && AssessmentRepository(this).getLatestPreAttempt() != null) {
+            hasRequestedStartupPermissions = true
+            requestLocationAndNotificationPermissionsIfNeeded()
+        }
         // Keep persisted location fresh whenever the user opens/resumes the app so background alerts stay accurate
         lifecycleScope.launch(Dispatchers.IO) {
             AiQuizCacheRepository.preloadCache(applicationContext)
@@ -184,6 +190,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_PENDING_UNIT_ID, pendingRecommendedUnitId)
+        outState.putBoolean(STATE_REQUESTED_PERMS, hasRequestedStartupPermissions)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -244,5 +251,6 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_TARGET_TAB = "extra_target_tab"
         const val EXTRA_RECOMMENDED_UNIT_ID = "extra_recommended_unit_id"
         private const val STATE_PENDING_UNIT_ID = "state_pending_unit_id"
+        private const val STATE_REQUESTED_PERMS = "state_requested_perms"
     }
 }
