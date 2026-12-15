@@ -11,6 +11,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Choreographer
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -34,6 +35,10 @@ class EarthGlobeView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val density = resources.displayMetrics.density
+
+    private fun scaledSp(spValue: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, spValue, resources.displayMetrics)
+            .coerceAtMost(spValue * density * 1.45f)
 
     // Current view center in degrees (starts focused on UM / Malaysia)
     private var centerLat: Float = 3.12f
@@ -192,26 +197,26 @@ class EarthGlobeView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 10f * density
+        textSize = scaledSp(10f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
         setShadowLayer(3f * density, 0f, 1f * density, Color.argb(210, 0, 0, 0))
     }
     private val selectedLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(255, 238, 88)
-        textSize = 11.5f * density
+        textSize = scaledSp(11.5f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
         setShadowLayer(4f * density, 0f, 1f * density, Color.argb(230, 0, 0, 0))
     }
     private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(235, 255, 255, 255)
-        textSize = 10.5f * density
+        textSize = scaledSp(10.5f)
         isFakeBoldText = true
     }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(195, 230, 240, 255)
-        textSize = 9.5f * density
+        textSize = scaledSp(9.5f)
         textAlign = Paint.Align.CENTER
     }
 
@@ -323,8 +328,20 @@ class EarthGlobeView @JvmOverloads constructor(
     fun setClimateSimulation(result: ClimateSimulationResult) {
         globalTempRiseC = result.globalTempRiseC
         arcticIcePercent = result.arcticIceRemainingPercent
+        updateAccessibilitySummary()
         refreshGlobeShaders()
         invalidate()
+    }
+
+    private fun updateAccessibilitySummary() {
+        val regionName = EarthRegionsData.byId(selectedRegionId).name
+        contentDescription = String.format(
+            Locale.US,
+            "Interactive 3D Earth globe focused on %s. Projected global warming +%.1f°C, Arctic sea ice %d%%. Drag to rotate or pinch to zoom.",
+            regionName,
+            globalTempRiseC,
+            arcticIcePercent
+        )
     }
 
     fun setAutoSpin(enabled: Boolean) {
@@ -356,6 +373,7 @@ class EarthGlobeView @JvmOverloads constructor(
 
     fun focusRegion(region: EarthRegionImpact, animate: Boolean = true) {
         selectedRegionId = region.id
+        updateAccessibilitySummary()
         focusAnimator?.cancel()
 
         val targetZoom = when (region.id) {

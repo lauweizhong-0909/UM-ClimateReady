@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -26,6 +27,10 @@ class GreenhouseDiagramView @JvmOverloads constructor(
 
     private var currentStep: Int = 1
     private val density = resources.displayMetrics.density
+
+    private fun scaledSp(spValue: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, spValue, resources.displayMetrics)
+            .coerceAtMost(spValue * density * 1.4f)
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -77,13 +82,13 @@ class GreenhouseDiagramView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 11f * density
+        textSize = scaledSp(11f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
     private val smallLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(225, 255, 255, 255)
-        textSize = 9.5f * density
+        textSize = scaledSp(9.5f)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
