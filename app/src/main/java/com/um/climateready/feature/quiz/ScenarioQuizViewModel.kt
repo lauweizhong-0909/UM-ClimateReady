@@ -47,7 +47,7 @@ class ScenarioQuizViewModel : ViewModel() {
         private set
 
     fun configureSession(targetCount: Int) {
-        totalQuestions = targetCount.coerceIn(1, 20)
+        totalQuestions = targetCount.coerceIn(1, MAX_PRACTICE_QUESTIONS)
         resetQuiz()
     }
 
@@ -143,15 +143,18 @@ class ScenarioQuizViewModel : ViewModel() {
         const val AI_QUIZ_TOTAL = 8
         const val AI_GENERATED_COUNT = 3
         const val AI_BANK_COUNT = 5
+        const val MAX_PRACTICE_QUESTIONS = 60
 
         /**
          * Enforces Custom Extra Practice validation rules:
          * 1. At least 1 theme must be selected.
-         * 2. Selected themes count must be <= selected question quantity.
+         * 2. Quantity must be >= 1 and <= [maxAvailable].
+         * 3. Selected themes count must be <= selected question quantity.
          */
         fun validateCustomPractice(
             selectedThemes: Set<String>,
-            quantity: Int
+            quantity: Int,
+            maxAvailable: Int = MAX_PRACTICE_QUESTIONS
         ): CustomPracticeValidation {
             if (selectedThemes.isEmpty()) {
                 return CustomPracticeValidation(
@@ -163,6 +166,12 @@ class ScenarioQuizViewModel : ViewModel() {
                 return CustomPracticeValidation(
                     isValid = false,
                     errorMessage = "Question quantity must be at least 1."
+                )
+            }
+            if (quantity > maxAvailable) {
+                return CustomPracticeValidation(
+                    isValid = false,
+                    errorMessage = "Maximum available questions for selected themes is $maxAvailable."
                 )
             }
             if (selectedThemes.size > quantity) {

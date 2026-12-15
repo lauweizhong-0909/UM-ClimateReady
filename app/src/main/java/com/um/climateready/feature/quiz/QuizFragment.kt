@@ -2,6 +2,8 @@ package com.um.climateready.feature.quiz
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,6 +34,7 @@ class QuizFragment : Fragment() {
 
     private val viewModel: QuizHubViewModel by viewModels()
     private var cooldownTickerJob: Job? = null
+    private var isUpdatingQuantityInput = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -79,11 +82,35 @@ class QuizFragment : Fragment() {
     }
 
     private fun setupCustomPracticeControls() {
-        binding.chipQty1.setOnClickListener { onQuantitySelected(1) }
-        binding.chipQty3.setOnClickListener { onQuantitySelected(3) }
-        binding.chipQty5.setOnClickListener { onQuantitySelected(5) }
-        binding.chipQty8.setOnClickListener { onQuantitySelected(8) }
-        binding.chipQty10.setOnClickListener { onQuantitySelected(10) }
+        setQuantityTextSilently(viewModel.selectedPracticeQuantity)
+
+        binding.btnQtyMinus.setOnClickListener {
+            val current = viewModel.selectedPracticeQuantity.coerceAtLeast(1)
+            val next = (current - 1).coerceAtLeast(1)
+            viewModel.selectedPracticeQuantity = next
+            setQuantityTextSilently(next)
+            validateCustomPracticeUI()
+        }
+
+        binding.btnQtyPlus.setOnClickListener {
+            val maxAvail = getMaxAvailableForSelectedThemes().coerceAtLeast(1)
+            val current = viewModel.selectedPracticeQuantity.coerceAtLeast(0)
+            val next = (current + 1).coerceAtMost(maxAvail)
+            viewModel.selectedPracticeQuantity = next
+            setQuantityTextSilently(next)
+            validateCustomPracticeUI()
+        }
+
+        binding.etPracticeQuantity.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (isUpdatingQuantityInput) return
+                val parsed = s?.toString()?.trim()?.toIntOrNull() ?: 0
+                viewModel.selectedPracticeQuantity = parsed
+                validateCustomPracticeUI()
+            }
+        })
 
         val checkListener = CompoundButton.OnCheckedChangeListener { _, _ ->
             validateCustomPracticeUI()
@@ -99,9 +126,19 @@ class QuizFragment : Fragment() {
         validateCustomPracticeUI()
     }
 
-    private fun onQuantitySelected(qty: Int) {
-        viewModel.selectedPracticeQuantity = qty
-        validateCustomPracticeUI()
+    private fun setQuantityTextSilently(value: Int) {
+        isUpdatingQuantityInput = true
+        val text = value.toString()
+        binding.etPracticeQuantity.setText(text)
+        binding.etPracticeQuantity.setSelection(text.length)
+        isUpdatingQuantityInput = false
+    }
+
+    private fun getMaxAvailableForSelectedThemes(): Int {
+        val themes = getSelectedThemes()
+        if (themes.isEmpty()) return ScenarioQuizViewModel.MAX_PRACTICE_QUESTIONS
+        val count = viewModel.getQuestionBank().count { it.category in themes }
+        return if (count > 0) count else ScenarioQuizViewModel.MAX_PRACTICE_QUESTIONS
     }
 
     private fun getSelectedThemes(): Set<String> {
@@ -113,16 +150,28 @@ class QuizFragment : Fragment() {
     }
 
     private fun validateCustomPracticeUI(): Boolean {
+        val themes = getSelectedThemes()
         val qty = viewModel.selectedPracticeQuantity
+        val maxAvail = getMaxAvailableForSelectedThemes()
+
+        binding.tvPracticeMaxHint.text = if (themes.isEmpty()) {
+            "Select a theme"
+        } else {
+            "1–$maxAvail available"
+        }
+        binding.btnQtyMinus.isEnabled = qty > 1
+        binding.btnQtyPlus.isEnabled = themes.isNotEmpty() && qty < maxAvail
+
         val validation = ScenarioQuizViewModel.validateCustomPractice(
-            selectedThemes = getSelectedThemes(),
-            quantity = qty
+            selectedThemes = themes,
+            quantity = qty,
+            maxAvailable = maxAvail
         )
         binding.btnStartCustomPractice.isEnabled = validation.isValid
-        binding.btnStartCustomPractice.text = if (qty == 1) {
-            getString(R.string.quiz_btn_start_practice_single)
-        } else {
-            getString(R.string.quiz_btn_start_practice_plural, qty)
+        binding.btnStartCustomPractice.text = when {
+            qty <= 0 -> getString(R.string.quiz_btn_start_practice_plural, 0)
+            qty == 1 -> getString(R.string.quiz_btn_start_practice_single)
+            else -> getString(R.string.quiz_btn_start_practice_plural, qty)
         }
 
         if (!validation.isValid) {
