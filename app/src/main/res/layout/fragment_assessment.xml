@@ -38,7 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Module 1 • Pre/Post Diagnostic Evaluation (SDG 13.3)"
+                    android:text="Pre/Post Diagnostic Evaluation (SDG 13.3)"
                     android:textColor="@color/um_gold"
                     android:textSize="12sp" />
 
