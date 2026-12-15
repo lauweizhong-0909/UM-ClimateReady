@@ -69,26 +69,33 @@ class ScenarioQuizViewModelTest {
         val noThemes = ScenarioQuizViewModel.validateCustomPractice(emptySet(), 5)
         assertFalse(noThemes.isValid)
 
-        // themes > quantity -> invalid
-        val tooManyThemes = ScenarioQuizViewModel.validateCustomPractice(
+        // quantity < 5 -> invalid (minimum is 5)
+        val belowMin = ScenarioQuizViewModel.validateCustomPractice(
             setOf("HEAVY_RAIN", "EXTREME_HEAT"),
-            1
+            4
         )
-        assertFalse(tooManyThemes.isValid)
+        assertFalse(belowMin.isValid)
 
-        // themes == quantity -> valid
-        val exactMatch = ScenarioQuizViewModel.validateCustomPractice(
+        // quantity > 20 -> invalid (maximum is 20)
+        val aboveMax = ScenarioQuizViewModel.validateCustomPractice(
+            setOf("HEAVY_RAIN", "EXTREME_HEAT"),
+            21
+        )
+        assertFalse(aboveMax.isValid)
+
+        // minimum boundary (5) -> valid
+        val minValid = ScenarioQuizViewModel.validateCustomPractice(
             setOf("HEAVY_RAIN", "EXTREME_HEAT", "HAZE_AIR_QUALITY"),
-            3
+            5
         )
-        assertTrue(exactMatch.isValid)
+        assertTrue(minValid.isValid)
 
-        // themes < quantity -> valid
-        val validLarge = ScenarioQuizViewModel.validateCustomPractice(
+        // maximum boundary (20) -> valid
+        val maxValid = ScenarioQuizViewModel.validateCustomPractice(
             setOf("HEAVY_RAIN", "HAZE_AIR_QUALITY"),
-            8
+            20
         )
-        assertTrue(validLarge.isValid)
+        assertTrue(maxValid.isValid)
     }
 
     @Test
