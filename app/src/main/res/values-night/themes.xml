@@ -10,6 +10,7 @@
         <item name="colorSurfaceVariant">@color/card_surface</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="android:colorBackground">@color/bg_light</item>
+        <item name="android:windowBackground">@color/bg_light</item>
         <item name="colorOutline">@color/divider_line</item>
     </style>
 </resources>

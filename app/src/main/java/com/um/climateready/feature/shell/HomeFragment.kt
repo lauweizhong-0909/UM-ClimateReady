@@ -98,12 +98,31 @@ class HomeFragment : Fragment() {
         }
 
         val previousFontMode = FontScalePreferences.getSavedMode(ctx)
-        when (previousFontMode) {
-            FontScalePreferences.MODE_NORMAL -> dialogBinding.rbFontNormal.isChecked = true
-            FontScalePreferences.MODE_LARGE -> dialogBinding.rbFontLarge.isChecked = true
-            FontScalePreferences.MODE_EXTRA_LARGE -> dialogBinding.rbFontExtraLarge.isChecked = true
-            else -> dialogBinding.rbFontSystem.isChecked = true
+        fun updateFontSliderLabels(index: Int) {
+            val activeColor = ContextCompat.getColor(ctx, R.color.text_primary)
+            val inactiveColor = ContextCompat.getColor(ctx, R.color.text_secondary)
+            dialogBinding.tvSettingsFontSizeValue.text = when (index) {
+                1 -> getString(R.string.settings_font_normal)
+                2 -> getString(R.string.settings_font_large)
+                3 -> getString(R.string.settings_font_extra_large)
+                else -> getString(R.string.settings_font_system)
+            }
+            dialogBinding.tvFontStopSystem.setTextColor(if (index == 0) activeColor else inactiveColor)
+            dialogBinding.tvFontStopNormal.setTextColor(if (index == 1) activeColor else inactiveColor)
+            dialogBinding.tvFontStopLarge.setTextColor(if (index == 2) activeColor else inactiveColor)
+            dialogBinding.tvFontStopExtraLarge.setTextColor(if (index == 3) activeColor else inactiveColor)
         }
+
+        val initialFontIdx = FontScalePreferences.modeToSliderIndex(previousFontMode)
+        dialogBinding.sliderSettingsFontSize.value = initialFontIdx.toFloat()
+        updateFontSliderLabels(initialFontIdx)
+        dialogBinding.sliderSettingsFontSize.addOnChangeListener { _, value, _ ->
+            updateFontSliderLabels(value.toInt())
+        }
+        dialogBinding.tvFontStopSystem.setOnClickListener { dialogBinding.sliderSettingsFontSize.value = 0f }
+        dialogBinding.tvFontStopNormal.setOnClickListener { dialogBinding.sliderSettingsFontSize.value = 1f }
+        dialogBinding.tvFontStopLarge.setOnClickListener { dialogBinding.sliderSettingsFontSize.value = 2f }
+        dialogBinding.tvFontStopExtraLarge.setOnClickListener { dialogBinding.sliderSettingsFontSize.value = 3f }
 
         val savedUserKey = AiApiPreferences.getUserEnteredKey(ctx)
         dialogBinding.etSettingsApiKey.setText(savedUserKey)
@@ -172,12 +191,9 @@ class HomeFragment : Fragment() {
                 }
                 ThemePreferences.saveAndApply(ctx, selectedMode)
 
-                val selectedFontMode = when (dialogBinding.rgSettingsFontSize.checkedRadioButtonId) {
-                    dialogBinding.rbFontNormal.id -> FontScalePreferences.MODE_NORMAL
-                    dialogBinding.rbFontLarge.id -> FontScalePreferences.MODE_LARGE
-                    dialogBinding.rbFontExtraLarge.id -> FontScalePreferences.MODE_EXTRA_LARGE
-                    else -> FontScalePreferences.MODE_SYSTEM
-                }
+                val selectedFontMode = FontScalePreferences.sliderIndexToMode(
+                    dialogBinding.sliderSettingsFontSize.value.toInt()
+                )
                 if (selectedFontMode != previousFontMode) {
                     FontScalePreferences.saveMode(ctx, selectedFontMode)
                     activity?.recreate()
