@@ -54,14 +54,31 @@
             android:layout_marginVertical="12dp"
             android:background="@color/divider_line" />
 
-        <!-- Section 1b: Text Size (Font Scale Only) -->
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Section 1b: Text Size (Font Scale Only - 4-Stop Horizontal Slider) -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/settings_font_header"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_font_header"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSettingsFontSizeValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_font_system"
+                android:textColor="@color/climate_green_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -71,37 +88,68 @@
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 
-        <RadioGroup
-            android:id="@+id/rgSettingsFontSize"
+        <com.google.android.material.slider.Slider
+            android:id="@+id/sliderSettingsFontSize"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="vertical">
+            android:layout_marginTop="4dp"
+            android:contentDescription="@string/settings_font_header"
+            android:stepSize="1.0"
+            android:value="0.0"
+            android:valueFrom="0.0"
+            android:valueTo="3.0"
+            app:labelBehavior="gone"
+            app:tickVisible="true" />
 
-            <RadioButton
-                android:id="@+id/rbFontSystem"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/settings_font_system" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
-            <RadioButton
-                android:id="@+id/rbFontNormal"
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvFontStopSystem"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_font_normal" />
+                android:layout_weight="1"
+                android:gravity="start"
+                android:paddingVertical="4dp"
+                android:text="@string/settings_font_stop_system"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
 
-            <RadioButton
-                android:id="@+id/rbFontLarge"
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvFontStopNormal"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_font_large" />
+                android:layout_weight="1"
+                android:gravity="center"
+                android:paddingVertical="4dp"
+                android:text="@string/settings_font_stop_normal"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
 
-            <RadioButton
-                android:id="@+id/rbFontExtraLarge"
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvFontStopLarge"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_font_extra_large" />
-        </RadioGroup>
+                android:layout_weight="1"
+                android:gravity="center"
+                android:paddingVertical="4dp"
+                android:text="@string/settings_font_stop_large"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvFontStopExtraLarge"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:paddingVertical="4dp"
+                android:text="@string/settings_font_stop_extra_large"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
 
         <View
             android:layout_width="match_parent"
