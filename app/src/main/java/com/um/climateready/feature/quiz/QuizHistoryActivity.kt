@@ -41,6 +41,7 @@ class QuizHistoryActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityQuizHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        window.setBackgroundDrawableResource(R.color.bg_light)
         DisplayRefreshHelper.enableHighRefreshRate(this)
 
         val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

@@ -50,6 +50,7 @@ class ScenarioQuizActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityScenarioQuizSessionBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        window.setBackgroundDrawableResource(R.color.bg_light)
         DisplayRefreshHelper.enableHighRefreshRate(this)
 
         val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        window.setBackgroundDrawableResource(R.color.bg_light)
         DisplayRefreshHelper.enableHighRefreshRate(this)
         WeatherAlertScheduler.scheduleAll(applicationContext)
 
