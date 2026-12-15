@@ -1,5 +1,6 @@
 package com.um.climateready.feature.assessment
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -16,6 +17,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.util.DisplayRefreshHelper
+import com.um.climateready.core.util.FontScalePreferences
 import com.um.climateready.core.util.ScoringEngine
 import com.um.climateready.databinding.ActivityAssessmentBinding
 
@@ -25,6 +27,10 @@ class AssessmentActivity : AppCompatActivity() {
     private val viewModel: AssessmentViewModel by viewModels()
     private var isMandatoryPre: Boolean = false
     private var defaultNavIcon: Drawable? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(FontScalePreferences.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

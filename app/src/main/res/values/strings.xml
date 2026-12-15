@@ -50,6 +50,12 @@
     <string name="settings_theme_system">Follow System Default</string>
     <string name="settings_theme_light">Light Mode</string>
     <string name="settings_theme_dark">Dark Mode</string>
+    <string name="settings_font_header">Text Size (Font Only)</string>
+    <string name="settings_font_desc">Adjusts text size only without zooming icons, images, or layout.</string>
+    <string name="settings_font_system">Follow System Default</string>
+    <string name="settings_font_normal">Normal (100%)</string>
+    <string name="settings_font_large">Large (120%)</string>
+    <string name="settings_font_extra_large">Extra Large (140%)</string>
     <string name="settings_api_header">Gemini 3.5 Flash Lite API Key</string>
     <string name="settings_api_desc">Used for live AI weather quiz generation (stored locally on this device only, excluded from cloud backup).</string>
     <string name="settings_api_hint">Enter Gemini API Key</string>
