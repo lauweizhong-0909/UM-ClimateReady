@@ -385,6 +385,30 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 
 ---
 
+### Log Entry #014: Role 5 Client API Adapters, Environmental Status Engine & Trigger Logic
+* **Date:** 2026-12-12
+* **Member / Role:** Loo Jiun Wei (Role 5: Backend/APIs & Triggers Lead)
+* **AI Tool Used:** Android Studio AI Agent / Gemini
+* **Task Objective:** Implement Role 5 client API adapters, secure build config key injection (`AI_API_KEY` from `local.properties`), `EnvironmentalStatus` data model (`LIVE`, `CACHED`, `UNAVAILABLE`), `EnvironmentRepository` with robust OkHttp error handling and SharedPreferences fallback caching, and Home Dashboard environmental status banner binding in `HomeFragment.kt`.
+* **Specific Prompts Inputted:**
+  ```text
+  Role 5 Assignment: Environmental Data Adapter & Status Model.
+  Please create:
+  1. EnvironmentalStatus.kt: Data model containing status (LIVE, CACHED, UNAVAILABLE), temperature/rain/API value, station name ("Petaling Jaya Station"), and observed timestamp.
+  2. EnvironmentRepository.kt: Fetches weather/air quality data with caching and error handling. If offline or error, gracefully returns cached snapshot with CACHED badge, or UNAVAILABLE badge.
+  3. UI Helper to bind environmental status banner into Home Dashboard.
+  Kotlin + ViewBinding.
+  ```
+* **AI Output Received:**
+  - `core/model/EnvironmentalStatus.kt`: Data model and `DataSourceStatus` enum (`LIVE`, `CACHED`, `UNAVAILABLE`).
+  - `data/repository/EnvironmentRepository.kt`: Repository fetching environmental data with 5-second OkHttp timeouts and SharedPreferences fallback caching.
+  - `feature/shell/HomeFragment.kt`: Wired `EnvironmentRepository` to dynamically bind live, cached, or unavailable environmental status readings and badges into the Home dashboard banner (`tv_status_badge` and `tv_status_desc`).
+* **Human Verification, Testing & Modification:**
+  - Executed `./gradlew assembleDebug`: confirmed zero compilation errors and clean APK packaging.
+  - Executed `./gradlew testDebugUnitTest`: verified all unit tests passed successfully.
+
+---
+
 *(Team members: please append your sprint log entries below following this standard template after each completed feature)*
 
 ### Log Entry Template (Copy for new entries):
