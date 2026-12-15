@@ -138,8 +138,12 @@
 
                     <TextView
                         android:id="@+id/tv_badge_a"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="32dp"
+                        android:minHeight="32dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
                         android:layout_marginEnd="12dp"
                         android:background="@drawable/bg_pill_rounded"
                         android:backgroundTint="@color/bg_light"
@@ -184,8 +188,12 @@
 
                     <TextView
                         android:id="@+id/tv_badge_b"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="32dp"
+                        android:minHeight="32dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
                         android:layout_marginEnd="12dp"
                         android:background="@drawable/bg_pill_rounded"
                         android:backgroundTint="@color/bg_light"
@@ -230,8 +238,12 @@
 
                     <TextView
                         android:id="@+id/tv_badge_c"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="32dp"
+                        android:minHeight="32dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
                         android:layout_marginEnd="12dp"
                         android:background="@drawable/bg_pill_rounded"
                         android:backgroundTint="@color/bg_light"
@@ -276,8 +288,12 @@
 
                     <TextView
                         android:id="@+id/tv_badge_d"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="32dp"
+                        android:minHeight="32dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
                         android:layout_marginEnd="12dp"
                         android:background="@drawable/bg_pill_rounded"
                         android:backgroundTint="@color/bg_light"

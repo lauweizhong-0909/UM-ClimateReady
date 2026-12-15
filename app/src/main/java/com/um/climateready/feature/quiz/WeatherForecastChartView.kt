@@ -32,6 +32,9 @@ class WeatherForecastChartView @JvmOverloads constructor(
     private var ysBuffer = FloatArray(12)
 
     private val density = resources.displayMetrics.density
+    private val fontScale = resources.configuration.fontScale.coerceIn(1f, 2f)
+    private val topChartPad = (20f + 10f * fontScale) * density
+    private val bottomLabelBand = (62f * fontScale) * density
 
     private fun sp(value: Float): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
@@ -122,7 +125,7 @@ class WeatherForecastChartView @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val desiredHeight = (168 * density).toInt()
+        val desiredHeight = ((106f + 62f * fontScale + 10f * (fontScale - 1f)) * density).toInt()
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = resolveSize(desiredHeight, heightMeasureSpec)
         setMeasuredDimension(width, height)
@@ -131,8 +134,8 @@ class WeatherForecastChartView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (h > 0) {
-            val topChartY = 26f * density
-            val bottomChartY = h.toFloat() - 62f * density
+            val topChartY = topChartPad
+            val bottomChartY = (h.toFloat() - bottomLabelBand).coerceAtLeast(topChartY + 24f * density)
             fillPaint.shader = LinearGradient(
                 0f,
                 topChartY,
@@ -151,9 +154,9 @@ class WeatherForecastChartView @JvmOverloads constructor(
 
         val w = width.toFloat()
         val h = height.toFloat()
-        val sidePad = 24f * density
-        val topChartY = 26f * density
-        val bottomChartY = h - 62f * density
+        val sidePad = (24f * fontScale.coerceAtMost(1.35f)) * density
+        val topChartY = topChartPad
+        val bottomChartY = (h - bottomLabelBand).coerceAtLeast(topChartY + 24f * density)
         val chartHeight = (bottomChartY - topChartY).coerceAtLeast(24f * density)
 
         canvas.drawLine(sidePad * 0.5f, bottomChartY, w - sidePad * 0.5f, bottomChartY, gridPaint)
@@ -201,9 +204,9 @@ class WeatherForecastChartView @JvmOverloads constructor(
         canvas.drawPath(fillPath, fillPaint)
         canvas.drawPath(linePath, linePaint)
 
-        val iconY = bottomChartY + 18f * density
-        val rainTextY = bottomChartY + 34f * density
-        val timeY = bottomChartY + 50f * density
+        val iconY = bottomChartY + 18f * fontScale * density
+        val rainTextY = bottomChartY + 35f * fontScale * density
+        val timeY = bottomChartY + 52f * fontScale * density
 
         for (i in 0 until count) {
             val point = forecastPoints[i]

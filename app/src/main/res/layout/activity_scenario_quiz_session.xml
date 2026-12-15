@@ -37,59 +37,64 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- JPJ Header Bar: Progress + Category + [THEORY]/[SITUATION] -->
+                <!-- Header Bar: Progress + Wrapping Badges (scales cleanly at 200% font size) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvSessionProgress"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:accessibilityLiveRegion="polite"
                         android:text="Question 1 of 8"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvSessionCategoryBadge"
-                        android:layout_width="wrap_content"
+                    <com.google.android.material.chip.ChipGroup
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_pill_rounded"
-                        android:backgroundTint="@color/climate_green_container"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="HEAVY RAIN"
-                        android:textColor="@color/learning_accent_text"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="6dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp">
 
-                    <TextView
-                        android:id="@+id/tvSessionTypeBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_pill_rounded"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="[THEORY]"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvSessionCategoryBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:backgroundTint="@color/climate_green_container"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="HEAVY RAIN"
+                            android:textColor="@color/learning_accent_text"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvSessionOriginBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_rounded"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
-                        android:text="✨ AI"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvSessionTypeBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="[THEORY]"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvSessionOriginBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_rounded"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="4dp"
+                            android:text="✨ AI"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </com.google.android.material.chip.ChipGroup>
                 </LinearLayout>
 
                 <ProgressBar
@@ -175,8 +180,12 @@
 
                             <TextView
                                 android:id="@+id/tvSessionBadgeA"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="36dp"
+                                android:minHeight="36dp"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="4dp"
                                 android:gravity="center"
                                 android:background="@drawable/bg_pill_rounded"
                                 android:backgroundTint="@color/climate_green_primary"
@@ -220,8 +229,12 @@
 
                             <TextView
                                 android:id="@+id/tvSessionBadgeB"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="36dp"
+                                android:minHeight="36dp"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="4dp"
                                 android:gravity="center"
                                 android:background="@drawable/bg_pill_rounded"
                                 android:backgroundTint="@color/climate_green_primary"
@@ -265,8 +278,12 @@
 
                             <TextView
                                 android:id="@+id/tvSessionBadgeC"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="36dp"
+                                android:minHeight="36dp"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="4dp"
                                 android:gravity="center"
                                 android:background="@drawable/bg_pill_rounded"
                                 android:backgroundTint="@color/climate_green_primary"
@@ -310,8 +327,12 @@
 
                             <TextView
                                 android:id="@+id/tvSessionBadgeD"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="36dp"
+                                android:minHeight="36dp"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="4dp"
                                 android:gravity="center"
                                 android:background="@drawable/bg_pill_rounded"
                                 android:backgroundTint="@color/climate_green_primary"

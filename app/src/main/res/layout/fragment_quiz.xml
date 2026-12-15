@@ -15,6 +15,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
             android:text="@string/quiz_hub_title"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
@@ -64,9 +65,10 @@
                         android:id="@+id/btnRefreshLiveWeather"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="8dp"
+                        android:layout_height="wrap_content"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:paddingHorizontal="10dp"
                         android:text="@string/quiz_btn_refresh"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -144,7 +146,7 @@
                 <com.um.climateready.feature.quiz.WeatherForecastChartView
                     android:id="@+id/weatherForecastChart"
                     android:layout_width="match_parent"
-                    android:layout_height="168dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="6dp" />
 
                 <TextView
@@ -199,6 +201,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:accessibilityLiveRegion="polite"
                     android:text="@string/quiz_ai_cooldown_checking"
                     android:textColor="@color/climate_green_primary"
                     android:textSize="13sp"
@@ -345,6 +348,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:accessibilityLiveRegion="polite"
                     android:textColor="@color/score_red"
                     android:textSize="12sp"
                     android:textStyle="bold"
