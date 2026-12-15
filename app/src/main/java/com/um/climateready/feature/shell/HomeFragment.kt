@@ -20,6 +20,7 @@ import com.um.climateready.core.notification.WeatherNotificationHelper
 import com.um.climateready.core.util.AiApiPreferences
 import com.um.climateready.core.util.DeviceAreaLocation
 import com.um.climateready.core.util.DeviceLocationProvider
+import com.um.climateready.core.util.FontScalePreferences
 import com.um.climateready.core.util.ResultColorMapper
 import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.databinding.DialogHomeSettingsBinding
@@ -96,6 +97,14 @@ class HomeFragment : Fragment() {
             else -> dialogBinding.rbThemeSystem.isChecked = true
         }
 
+        val previousFontMode = FontScalePreferences.getSavedMode(ctx)
+        when (previousFontMode) {
+            FontScalePreferences.MODE_NORMAL -> dialogBinding.rbFontNormal.isChecked = true
+            FontScalePreferences.MODE_LARGE -> dialogBinding.rbFontLarge.isChecked = true
+            FontScalePreferences.MODE_EXTRA_LARGE -> dialogBinding.rbFontExtraLarge.isChecked = true
+            else -> dialogBinding.rbFontSystem.isChecked = true
+        }
+
         val savedUserKey = AiApiPreferences.getUserEnteredKey(ctx)
         dialogBinding.etSettingsApiKey.setText(savedUserKey)
         dialogBinding.tvApiKeyStatus.text = when {
@@ -162,6 +171,17 @@ class HomeFragment : Fragment() {
                     else -> ThemePreferences.MODE_SYSTEM
                 }
                 ThemePreferences.saveAndApply(ctx, selectedMode)
+
+                val selectedFontMode = when (dialogBinding.rgSettingsFontSize.checkedRadioButtonId) {
+                    dialogBinding.rbFontNormal.id -> FontScalePreferences.MODE_NORMAL
+                    dialogBinding.rbFontLarge.id -> FontScalePreferences.MODE_LARGE
+                    dialogBinding.rbFontExtraLarge.id -> FontScalePreferences.MODE_EXTRA_LARGE
+                    else -> FontScalePreferences.MODE_SYSTEM
+                }
+                if (selectedFontMode != previousFontMode) {
+                    FontScalePreferences.saveMode(ctx, selectedFontMode)
+                    activity?.recreate()
+                }
             }
             .show()
     }

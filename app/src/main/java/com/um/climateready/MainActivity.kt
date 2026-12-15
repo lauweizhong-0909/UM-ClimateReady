@@ -1,6 +1,7 @@
 package com.um.climateready
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -19,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import com.um.climateready.core.notification.WeatherAlertScheduler
 import com.um.climateready.core.util.DeviceLocationProvider
 import com.um.climateready.core.util.DisplayRefreshHelper
+import com.um.climateready.core.util.FontScalePreferences
 import com.um.climateready.core.util.ThemePreferences
 import com.um.climateready.data.repository.AiQuizCacheRepository
 import com.um.climateready.data.repository.AssessmentRepository
@@ -45,6 +47,10 @@ class MainActivity : AppCompatActivity() {
             EnvironmentRepository(applicationContext).fetchLiveFromNetwork()
             WeatherAlertScheduler.runImmediateCheck(applicationContext)
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(FontScalePreferences.wrapContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

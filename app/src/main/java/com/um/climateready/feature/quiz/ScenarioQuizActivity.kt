@@ -1,5 +1,6 @@
 package com.um.climateready.feature.quiz
 
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -21,6 +22,7 @@ import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.model.QuestionType
 import com.um.climateready.core.util.DisplayRefreshHelper
+import com.um.climateready.core.util.FontScalePreferences
 import com.um.climateready.data.repository.QuizHistoryEntry
 import com.um.climateready.data.repository.QuizHistoryRepository
 import com.um.climateready.databinding.ActivityScenarioQuizSessionBinding
@@ -38,6 +40,10 @@ class ScenarioQuizActivity : AppCompatActivity() {
     private lateinit var binding: ActivityScenarioQuizSessionBinding
     private val viewModel: ScenarioQuizViewModel by viewModels()
     private lateinit var quizHistoryRepository: QuizHistoryRepository
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(FontScalePreferences.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
