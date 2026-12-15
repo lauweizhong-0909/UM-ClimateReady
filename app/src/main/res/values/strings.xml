@@ -23,7 +23,7 @@
     <string name="home_assessment_both_done_desc">Pre-test and Post-test completed (%1$d/9). Open the Assessment Hub to compare your learning growth or retake.</string>
     <string name="home_assessment_unlocked_desc">Baseline established (%1$d/9). You have completed sufficient micro-learning units to take the final Post-Assessment!</string>
     <string name="home_assessment_unlocked_hint">🎉 Post-Assessment is unlocked! Ready to test your progress?</string>
-    <string name="home_assessment_locked_desc">Baseline score: %1$d/9. Study micro-learning modules to unlock the final post-assessment verification.</string>
+    <string name="home_assessment_locked_desc">Baseline score: %1$d/9. Study micro-learning units to unlock the final post-assessment verification.</string>
     <string name="home_assessment_locked_hint">Unlock requirement: complete %1$d more learning units (&gt;=2 per climate topic).</string>
     <string name="home_btn_start_assessment">Start Assessment</string>
     <string name="home_btn_open_assessment">Open Assessment</string>
@@ -80,7 +80,7 @@
 
     <!-- Module 2: Climate Micro-Learning -->
     <string name="learning_title">Climate Micro-Learning</string>
-    <string name="learning_subtitle">Module 2 • 12 Bite-Sized Campus Preparedness Units</string>
+    <string name="learning_subtitle">12 Bite-Sized Campus Preparedness Units</string>
     <string name="learning_progress_label">Your Progress</string>
     <string name="learning_progress_format">%1$d / %2$d completed</string>
     <string name="learning_chip_all">All (12)</string>
@@ -113,7 +113,7 @@
 
     <!-- Module 3: AI Scenario Quiz & Custom Practice -->
     <string name="quiz_hub_title">AI Scenario Quiz &amp; Practice</string>
-    <string name="quiz_hub_subtitle">Module 3 • Live Weather &amp; Campus Preparedness Scenarios</string>
+    <string name="quiz_hub_subtitle">Live Weather &amp; Campus Preparedness Scenarios</string>
     <string name="quiz_btn_refresh">Refresh</string>
     <string name="quiz_env_loading">⛅ Loading live campus weather…</string>
     <string name="quiz_temp_placeholder">Temp: --</string>
@@ -167,7 +167,7 @@
 
     <!-- Module 5: Directory -->
     <string name="resources_title">UM Climate Directory</string>
-    <string name="resources_subtitle">Module 5 • 12 Verified Campus &amp; National Support Contacts</string>
+    <string name="resources_subtitle">12 Verified Campus &amp; National Support Contacts</string>
     <string name="resources_search_hint">Search contacts, facilities, hotlines…</string>
     <string name="resources_chip_all">All</string>
     <string name="resources_chip_rain">Heavy Rain</string>
