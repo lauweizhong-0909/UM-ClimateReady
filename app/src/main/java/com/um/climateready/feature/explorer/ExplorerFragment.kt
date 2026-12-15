@@ -91,6 +91,13 @@ class ExplorerFragment : Fragment() {
     }
 
     private fun setupGreenhouseCarousel() {
+        val density = resources.displayMetrics.density
+        val fontScale = resources.configuration.fontScale.coerceIn(1f, 2f)
+        val dynamicHeightPx = ((404f + 140f * (fontScale - 1f)) * density).toInt()
+        binding.pagerGreenhouseSteps.layoutParams = binding.pagerGreenhouseSteps.layoutParams.apply {
+            height = dynamicHeightPx
+        }
+
         val adapter = GreenhouseStepAdapter(ExplorerScenarios.greenhouseSteps)
         binding.pagerGreenhouseSteps.adapter = adapter
         TabLayoutMediator(binding.tabGreenhouseDots, binding.pagerGreenhouseSteps) { tab, _ ->
