@@ -409,6 +409,100 @@ All core algorithmic design, deterministic scoring mathematics, state machine un
 
 ---
 
+### Log Entry #015: Week 9–10 Major Feature Expansion — Dual-Mode AI Quiz, 3D Earth Spheroid Simulator & UX Overhaul
+* **Date:** 2026-12-11 – 2026-12-12
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Integration)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Expand core interactive capabilities across Modules 1–4: first-launch mandatory Pre-Assessment & draft persistence, 3-tab Micro-Learning detail sheet with mandatory Knowledge Check completion gate, live 12-hour weather forecast chart, dual-mode AI Scenario Quiz (8-question AI Real-Time Quiz with 1-hour startup auto-generation cooldown + Custom Extra Practice + Quiz History + 50 extracted scenario illustrations), and interactive 3D Earth Spheroid & Climate Factor Simulator (`CO₂`, `CH₄`, `Deforestation`, `Clean Energy`) covering 14 global/local regions.
+* **Specific Prompts Inputted:**
+  ```text
+  Implement comprehensive UI/UX scannability overhaul across Modules 2, 3, and 4 (strictly Kotlin + XML + ViewBinding + Material 3, no Compose, no quiz timers):
+  - Module 1: save draft progress on exit and enforce pre-assessment on first launch.
+  - Module 2: 3-tab bottom sheet (Overview, Campus Tip, Quiz) and require answering Knowledge Check before marking complete.
+  - Module 3: live weather + 12h prediction chart, 8-question AI Real-Time Quiz (3 auto-generated AI questions with 1-hour cooldown + 5 fresh bank questions), Custom Extra Practice mode, 50 bundled scenario illustrations, and QuizHistoryActivity.
+  - Module 4: interactive 3D Earth spheroid with 5 oceans, 7 continents, Malaysia, and Universiti Malaya, dynamic climate factor simulation, 6-step ViewPager2 greenhouse carousel, and IPCC AR6 warming slider.
+  ```
+* **AI Output Received:**
+  - `data/repository/AiQuizCacheRepository.kt` & `QuizHistoryRepository.kt`: 1-hour AI batch caching with concurrency guard (`AtomicBoolean`), startup prefetch in `MainActivity`, and persistent quiz review history.
+  - `feature/quiz/ScenarioQuizActivity.kt`, `QuizHistoryActivity.kt`, `WeatherForecastChartView.kt`, and 50 extracted `drawable-nodpi/ic_quiz_sq_*.jpg` illustrations.
+  - `feature/explorer/EarthGlobeView.kt`, `ClimateSimulatorEngine.kt`, `EarthRegionsData.kt`, `GreenhouseStepAdapter.kt`, and `GreenhouseDiagramView.kt`.
+  - Updated `AssessmentRepository.kt`, `LessonDetailBottomSheet.kt`, `QuizFragment.kt`, `ExplorerFragment.kt`, and Settings API key input + connection test.
+* **Human Verification, Testing & Modification:**
+  - Verified first-launch Pre-Assessment flow, draft restoration, 1-hour AI cooldown countdown, offline bank fallback, and 3D globe region selection on emulator (`Medium Phone API 37`).
+  - Executed `./gradlew assembleDebug` and `./gradlew testDebugUnitTest`: all builds and unit tests passed.
+
+---
+
+### Log Entry #016: Week 10 Location Detection, WorkManager Weather Alerts & Code Quality Overhaul
+* **Date:** 2026-12-13 – 2026-12-14
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Integration)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Add phone location area detection (`DeviceLocationProvider`) and WorkManager background weather/morning notifications (`WeatherAlertWorker`, `MorningWeatherWorker`), and execute a full codebase quality overhaul: split `EnvironmentRepository` into focused components, add full MVVM ViewModels for all remaining fragments, eliminate all `DrawAllocation`, `Overdraw`, `UnusedResources`, and `ContentDescription` lint warnings, and secure local API key preferences from cloud backup.
+* **Specific Prompts Inputted:**
+  ```text
+  Add phone location area detection and WorkManager notifications for next-hour rain, current high temperature, and conditional morning weather briefings.
+  Review and fix code quality issues: split EnvironmentRepository into WeatherApiClient/WeatherForecastParser/WeatherCacheStore, add ViewModels for Home/Quiz/Explorer/Resources, eliminate DrawAllocation in EarthGlobeView, fix overdraw/unused resources/contentDescriptions, cache AI cooldown batch in memory, and exclude API key prefs from backup rules.
+  ```
+* **AI Output Received:**
+  - `core/util/DeviceLocationProvider.kt` and `core/notification/` (`WeatherAlertEvaluator.kt`, `WeatherNotificationHelper.kt`, `WeatherAlertWorker.kt`, `MorningWeatherWorker.kt`, `WeatherAlertScheduler.kt`).
+  - Split weather data layer into `WeatherApiClient.kt`, `WeatherForecastParser.kt`, and `WeatherCacheStore.kt`.
+  - Added `HomeViewModel.kt`, `QuizHubViewModel.kt`, `ExplorerViewModel.kt`, and `ResourcesViewModel.kt`.
+  - Preallocated `Paint`/`Path`/`RectF` fields in `EarthGlobeView.kt` (28 → 0 `DrawAllocation` warnings), added `res/raw/keep.xml` (59 → 0 `UnusedResources`), removed root overdraw (16 → 0), added `contentDescription` / `importantForAccessibility="no"` (7 → 0), and updated `backup_rules.xml` & `data_extraction_rules.xml`.
+  - Added `WeatherAlertEvaluatorTest.kt` and `FontScalePreferencesTest.kt`, expanding unit tests to **110 passing tests across 12 suites**.
+* **Human Verification, Testing & Modification:**
+  - Verified all alert evaluation thresholds (next-hour rain, `>= 34°C` heat, abnormal morning briefing) via JUnit tests.
+  - Executed `./gradlew testDebugUnitTest`, `./gradlew lintDebug`, and `./gradlew assembleDebug`: 110/110 tests passed with 0 Kotlin compiler warnings.
+
+---
+
+### Log Entry #017: Week 10 Accessibility (WCAG 2.1), Dark Mode Cold-Start Fix, Globe Multi-Touch & Release Hardening
+* **Date:** 2026-12-15
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Integration)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Harden inclusive UX and runtime stability: implement WCAG 2.1 `48dp` touch targets and 4-stop in-app text-only font scaling (`FontScalePreferences`), eliminate Dark Mode cold-launch white window background flashes (`ClimateReadyApp`), fix 3D globe pinch-to-zoom camera jump and double-tap focus, fix Greenhouse carousel large-font clipping, replace Custom Practice quantity chips with a `5..20` stepper + direct input, clean up `Module 1–5` UI prefixes, and verify R8 release minification.
+* **Specific Prompts Inputted:**
+  ```text
+  Implement WCAG 2.1 dynamic font scaling (text-only 4-stop horizontal Slider), fix Dark Mode white background on launch, fix EarthGlobeView pinch-to-zoom jumping and double-tap zoom, fix Greenhouse carousel bottom badge clipping under large font, replace Custom Practice quantity selector with 5..20 +/- stepper and direct number input, remove Module 1-5 subtitle labels, and audit/fix runtime and R8 release bugs.
+  ```
+* **AI Output Received:**
+  - `ClimateReadyApp.kt` & `core/util/FontScalePreferences.kt` (text-only `fontScale` context wrapper preserving Dark Mode `uiMode`).
+  - Updated `EarthGlobeView.kt` (`hadMultiTouchInGesture` guard, `isQuickScaleEnabled = false`, `onSingleTapConfirmed` pin tap handling).
+  - Updated `ExplorerFragment.kt` (dynamic `fontScale`-aware `ViewPager2` height), `QuizFragment.kt` (`5..20` quantity stepper with auto-clamp to 20), and `EnvironmentRepository.kt` (`-` Live Focus & balanced all-theme quiz when weather is normal).
+  - Fixed 6 runtime/Dark Mode/Slider/R8/Gson bugs across Activities and ProGuard keep rules.
+* **Human Verification, Testing & Modification:**
+  - Verified on `Medium Phone API 37` emulator in Light Mode, Dark Mode, and 100%–140% font scales.
+  - Executed `./gradlew assembleDebug`, `./gradlew assembleRelease` (with R8 minification), and `./gradlew testDebugUnitTest` (110/110 tests passing).
+
+---
+
+### Log Entry #018: Week 10 Final UI/UX Polish, Emergency Quick-Dial, Explorer Split & Documentation Sync
+* **Date:** 2026-12-16
+* **Member / Role:** Lau Wei Zhong (Role 1: Leader & Integration)
+* **AI Tool Used:** Antigravity (Powered by Gemini)
+* **Task Objective:** Execute final UI/UX polish across all 5 modules and sync project documentation (`README.md`, `docs/DEVELOPMENT_PLAN_AI_GUIDE.md`, `AI_USAGE_LOG.md`) with the finalized codebase.
+* **Specific Prompts Inputted:**
+  ```text
+  Implement selected UI/UX polish recommendations:
+  1. Compact Settings dialog (horizontal theme toggle + live font-size preview card).
+  2. Pinned 24/7 Emergency Quick-Dial bar (999 / UM Security) and phone/portal icons in Directory.
+  3. Unified rounded pill badges, circular Assessment Result score ring, and Material 3 Snackbars.
+  4. Collapsible Micro-Learning header (CoordinatorLayout + AppBarLayout), stabilized BottomSheet height, and tap-to-jump Quiz unlock banner.
+  5. Updated Quiz History copy, illustrated empty state with CTA, and color-bordered question review cards.
+  6. Quiz session top LinearProgressIndicator and mid-quiz exit confirmation dialog.
+  7. Explorer top segmented toggle (3D Earth Simulator vs. Mechanism & Scenarios) and Material 3 Sliders.
+  8. Follow device system display refresh rate and remove duplicate live weather metrics in AI Quiz header.
+  9. Update all project documentation to match the current app state.
+  ```
+* **AI Output Received:**
+  - Updated layouts and controllers across `HomeFragment`, `ResourcesFragment`, `ResourceAdapter`, `AssessmentResultFragment`, `LearningFragment`, `LessonDetailBottomSheet`, `QuizFragment`, `QuizHistoryActivity`, `ScenarioQuizActivity`, `ExplorerFragment`, `ExplorerViewModel`, and `DisplayRefreshHelper`.
+  - Added vector drawables `ic_phone_call.xml`, `ic_open_external.xml`, and `bg_box_rounded_10dp.xml`.
+  - Updated `README.md`, `docs/DEVELOPMENT_PLAN_AI_GUIDE.md`, and `AI_USAGE_LOG.md` to match the final verified codebase.
+* **Human Verification, Testing & Modification:**
+  - Resolved Windows `ReadOnly` directory attribute lock on `app\build` and verified clean `./gradlew assembleDebug` and `./gradlew testDebugUnitTest` (100% pass, 0 warnings).
+  - Verified updated UI screens on `Medium Phone API 37` emulator and pushed all commits to both `main` and `develop`.
+
+---
+
 *(Team members: please append your sprint log entries below following this standard template after each completed feature)*
 
 ### Log Entry Template (Copy for new entries):
