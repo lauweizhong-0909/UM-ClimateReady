@@ -339,7 +339,7 @@ class QuizFragment : Fragment() {
             DataSourceStatus.UNAVAILABLE -> "UNAVAILABLE"
         }
         binding.tvQuizEnvBadge.text = getString(R.string.home_status_badge_format, badgePrefix, status.locationLabel)
-        binding.tvQuizEnvSummary.text = "${status.weatherIcon} ${status.weatherCondition} • ${status.readingValue}"
+        binding.tvQuizEnvSummary.text = "${status.weatherIcon} ${status.weatherCondition}"
 
         binding.tvQuizTemp.text = status.temperatureC?.let {
             getString(R.string.quiz_temp_format, it)
