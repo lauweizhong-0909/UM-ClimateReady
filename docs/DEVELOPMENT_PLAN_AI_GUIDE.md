@@ -16,12 +16,12 @@
 
 UM ClimateReady is an educational and preparedness Android application engineered specifically for the Universiti Malaya campus community. It translates abstract global climate concepts into actionable campus preparedness for tropical climate phenomena.
 
-The application contains exactly five functional modules:
-1. **Climate Awareness Assessment:** Diagnostic 9-MCQ pre/post test evaluating climate resilience with deterministic scoring (0–9) and color-coded recommendations.
-2. **Climate Micro-Learning:** 12 bite-sized offline units (4 Rain, 4 Heat, 4 Haze) with real-world Malaysian context, UM campus tips, and CCNA-style instant verification checks.
-3. **AI Scenario Quiz:** Dynamic 3-scenario decision challenges grounded in realistic campus geography, backed by a 60-question offline seed bank and a strict server/local LLM question-generation pipeline.
-4. **Global Warming Explorer:** Interactive 6-step physics walkthrough of the greenhouse effect and structured comparisons of +1.5°C, +2°C, and +3°C warming scenarios.
-5. **UM Climate Resources:** Curated offline directory of 12 verified campus facilities (BKU, JPPHB, PKU UM, UMSDC) and national statutory agencies (APIMS, MET Malaysia, NADMA).
+The application contains five functional modules (all implemented and verified):
+1. **Climate Awareness Assessment:** First-launch diagnostic 9-MCQ pre-test (with draft progress saving) and unlockable 9-MCQ post-test evaluating climate resilience with deterministic scoring (0–9), circular score progress ring, color-coded recommendations, Pre vs. Post comparison, and zero-PII sharing.
+2. **Climate Micro-Learning:** 12 bite-sized offline units (4 Rain, 4 Heat, 4 Haze) with 72 bundled offline visual illustrations, collapsible header with pinned filter chips, 3-tab detail sheet (`Overview`, `Campus Tip`, `Quiz`), mandatory CCNA-style verification before completion, and Assessment deep-linking.
+3. **AI Scenario Quiz & Custom Extra Practice:** Dual-mode module featuring live area weather + 12h forecast chart, an **8-question AI Real-Time Weather Quiz** (3 live AI questions via Gemini with 1-hour startup auto-generation cooldown + 5 non-repeating offline bank questions, strict 8s timeout, JSON schema validation, 50 bundled scenario illustrations, safe offline fallback, no timer), **5–20 question Custom Extra Practice** (`− / input / +` stepper + multi-theme filter), mid-quiz exit confirmation, and a dedicated **Quiz History** screen with per-question review cards.
+4. **Global Warming Explorer:** Segmented dual-view screen separating an interactive **3D Earth Spheroid & Climate Factor Simulator** (14 selectable regions: 5 oceans, 7 continents, Malaysia, UM; 4 Material 3 sliders for `CO₂`, `CH₄`, `Deforestation`, `Clean Energy`; pinch-to-zoom & double-tap focus) from **Mechanism & Scenarios** (6-step horizontal `ViewPager2` greenhouse carousel and interactive IPCC AR6 `+1.5°C / +2.0°C / +3.0°C` warming slider).
+5. **UM Climate Resources:** Curated offline directory with a pinned **24/7 Emergency Quick-Dial bar** (`999` and `UM Security`), 12 verified campus facilities (BKU, JPPHB, PKU UM, OSH UM, UMSDC) and national/international agencies (APIMS, MET Malaysia, NADMA, MOH, ASMC, NRES, UN SDG 13), conjunctive search + category filters, and icon-labeled call/portal intents.
 
 ### 1.1 Validated UM Campus Problem Context
 Field research, stakeholder outreach (UMSDC Collaboration Letter), and campus surveys have identified primary climate pain points:
@@ -29,17 +29,17 @@ Field research, stakeholder outreach (UMSDC Collaboration Letter), and campus su
 * **Extreme Heat Stress:** Prolonged walking transit across unsheltered asphalt ring roads between residential colleges (KK2, KK10, KK12) and distant faculties under high heat index (>41°C feels-like) causes acute fatigue.
 * **Transboundary Smoke Haze:** Southwest Monsoon wind regimes transport particulate aerosols (PM2.5), causing API spikes (>150 Unhealthy) requiring outdoor athletic cancellations and respiratory precautions.
 
-### 1.2 Fixed Engineering Decisions
-* **Platform & Language:** 100% Native Android in **Kotlin** (Minimum SDK: `API 24 - Android 7.0`, Target SDK: `API 34/37`).
-* **UI Architecture:** **Android XML Layouts + ViewBinding + Material Design 3** (strictly NO Jetpack Compose to avoid mixed-paradigm defects).
-* **Architecture Pattern:** **MVVM (Model - View - ViewModel)** + Repository Pattern + Room Database + Kotlin Coroutines & Flow.
-* **Module 3 AI Pipeline (Option B - Secure Client Config):**
-  * Android clients store API keys securely in `local.properties` (strictly ignored by `.gitignore`).
-  * Injected at build time via `BuildConfig.AI_API_KEY`.
-  * HTTP client enforces an **8-second timeout**.
-  * Strict Kotlin JSON validator enforces schema, 4 distinct options, valid single correct answer, linked learning unit, and official citations.
-  * Instant deterministic fallback to pre-verified 60-question seed bank on timeout, offline, or malformed JSON.
-* **Offline Asset Seeds:** Pre-compiled JSON datasets bundled inside `app/src/main/assets/data/`.
+### 1.2 Fixed Engineering Decisions (As Implemented)
+* **Platform & Language:** 100% Native Android in **Kotlin** (`minSdk = 24`, `compileSdk = 37`, `targetSdk = 37`).
+* **UI Architecture:** **Android XML Layouts + ViewBinding + Material Design 3** (strictly NO Jetpack Compose). Includes System/Light/Dark theming (`ClimateReadyApp.onCreate`), WCAG 2.1 text-only font scaling (`FontScalePreferences`), and system-native display refresh rate support (`DisplayRefreshHelper`).
+* **Architecture Pattern:** **MVVM (Model - View - ViewModel)** across all screens (`HomeViewModel`, `AssessmentViewModel`, `LearningViewModel`, `QuizHubViewModel`, `ScenarioQuizViewModel`, `ExplorerViewModel`, `ResourcesViewModel`) + Repository Pattern + `SharedPreferences` / `Gson` local persistence + WorkManager background alerts + Kotlin Coroutines.
+* **Module 3 AI Pipeline (Secure Client Config + 1-Hour Cooldown):**
+  * Supports `BuildConfig.AI_API_KEY` from `local.properties` (strictly ignored by `.gitignore`) or an optional local Settings override (`AiApiPreferences`, excluded from cloud backup via `backup_rules.xml` & `data_extraction_rules.xml`).
+  * OkHttp client enforces an **8-second timeout** (`gemini-3.5-flash-lite`).
+  * `AiQuizCacheRepository` auto-generates 3 live AI questions on app launch and caches them with a 1-hour cooldown while merging 5 fresh offline bank questions per session.
+  * Strict Kotlin JSON validator (`AiJsonValidator`) enforces schema, 4 distinct options, valid single correct answer, and non-empty explanation, with instant deterministic fallback to the 60-question seed bank on timeout, offline, or malformed JSON.
+* **Location & Smart Alerts:** `DeviceLocationProvider` detects the phone's current area (falling back to Petaling Jaya / UM); `WeatherAlertWorker` and `MorningWeatherWorker` evaluate next-hour rain, extreme heat (`>= 34°C`), and abnormal/rainy morning briefings.
+* **Offline Asset Seeds:** Pre-compiled JSON datasets bundled inside `app/src/main/assets/data/` plus 72 Micro-Learning visuals and 50 Quiz scenario illustrations in `res/drawable-nodpi/`.
 
 ---
 
@@ -118,35 +118,53 @@ All curriculum specifications have been pre-extracted from peer-reviewed design 
 
 ---
 
-# 3. Android Architecture & Package Layout
+# 3. Implemented Android Architecture & Package Layout
 
 ```text
 com.um.climateready/
-├── app/
-│   ├── ClimateReadyApp.kt           # Application class & Room DB singleton
-│   └── MainActivity.kt              # BottomNavigationView host & navigation router
+├── ClimateReadyApp.kt                     # Application startup (early Dark Mode init)
+├── MainActivity.kt                        # 5-tab BottomNavigationView host, deep-links, startup AI prefetch & permissions
 ├── core/
 │   ├── database/
-│   │   ├── AppDatabase.kt           # Room database definition with AssetSeeder callback
-│   │   ├── dao/                     # AssessmentDao, LearningDao, QuizDao, ResourceDao
-│   │   └── entity/                  # Room Entities mapped to asset JSON schemas
-│   ├── network/
-│   │   ├── AiQuestionClient.kt      # OkHttp / Retrofit client with 8-second timeout
-│   │   ├── AiJsonValidator.kt       # Strict JSON schema validator
-│   │   └── EnvironmentApiAdapter.kt # Weather / APIMS data normalization
+│   │   └── AssetDataManager.kt            # Loads & caches assets/data/*.json + SharedPreferences state
+│   ├── model/
+│   │   ├── EnvironmentalStatus.kt         # Live/Cached/Unavailable weather + 12h hourly forecast model
+│   │   └── Models.kt                      # Assessment, Micro-Learning, ScenarioQuiz, ClimateResource models
+│   ├── notification/
+│   │   ├── WeatherAlertEvaluator.kt       # Pure alert rules (next-hour rain, heat >=34°C, abnormal morning)
+│   │   ├── WeatherAlertScheduler.kt       # WorkManager periodic & morning scheduling
+│   │   ├── WeatherAlertWorker.kt          # 30-min background weather alert worker
+│   │   ├── MorningWeatherWorker.kt        # 7:30 AM conditional briefing worker
+│   │   └── WeatherNotificationHelper.kt   # Notification channels, rate-limiting & user toggle
 │   └── util/
-│       ├── AssetJsonReader.kt       # Helper to parse assets/data/*.json
-│       ├── ScoringEngine.kt         # Pure deterministic scoring functions (0-3, 0-9)
-│       └── ResultColorMapper.kt     # Red (0-1), Yellow (2), Green (3) color mapper
-├── feature/
-│   ├── shell/                       # Home Dashboard, Progress Cards, Status Banners
-│   ├── assessment/                  # Module 1: Pre/Post quiz screens, Recommendation UI
-│   ├── learning/                    # Module 2: Category lists, Unit detail, CCNA pop quiz
-│   ├── quiz/                        # Module 3: Scenario cards, 3-question session, Rationale
-│   ├── explorer/                    # Module 4: 6-step physics walkthrough, Scenario comparison
-│   └── resources/                   # Module 5: Resource RecyclerView, Search, Category filter chips
-└── data/
-    └── repository/                  # AssessmentRepository, LearningRepository, QuizRepository, ResourceRepository
+│       ├── AiApiPreferences.kt            # Local Gemini API key storage (excluded from backup)
+│       ├── DeviceLocationProvider.kt      # GPS/Network area resolver with Petaling Jaya / UM fallback
+│       ├── DisplayRefreshHelper.kt        # System-following refresh rate window helper
+│       ├── FontScalePreferences.kt        # In-app 4-stop text-only font scaling (WCAG 2.1)
+│       ├── LearningDataHelper.kt          # Resilient M2 JSON parsing & completion helpers
+│       ├── ResultColorMapper.kt           # Red (0–1), Yellow (2), Green (3) band mapper
+│       ├── SafeLog.kt                     # Safe logging wrapper
+│       ├── ScoringEngine.kt               # Pure deterministic scoring (0–3, 0–9) & unlock rules
+│       └── ThemePreferences.kt            # System / Light / Dark mode persistence
+├── data/
+│   └── repository/
+│       ├── AiQuizCacheRepository.kt       # 1-hour AI batch cache & startup auto-generation guard
+│       ├── AssessmentRepository.kt        # Pre/Post attempt & draft persistence
+│       ├── EnvironmentRepository.kt       # Coordinates live weather fetch, caching & hazard focus
+│       ├── LearningRepository.kt          # Micro-Learning units & completion sync
+│       ├── QuizHistoryRepository.kt       # Completed quiz history & question review persistence
+│       ├── WeatherApiClient.kt            # Open-Meteo Forecast & Air Quality OkHttp client
+│       ├── WeatherCacheStore.kt           # SharedPreferences weather snapshot cache
+│       └── WeatherForecastParser.kt       # Pure WMO mapping, hourly forecast & alert snapshot parser
+└── feature/
+    ├── shell/                             # HomeFragment, HomeViewModel (dashboard + compact Settings dialog)
+    ├── assessment/                        # AssessmentActivity, Hub/Quiz/Result/Comparison fragments & ViewModel
+    ├── learning/                          # LearningFragment, ViewModel, LessonAdapter, LessonDetailBottomSheet, VisualMapper
+    ├── quiz/                              # QuizFragment, QuizHubViewModel, ScenarioQuizActivity, ScenarioQuizViewModel,
+    │                                      # QuizHistoryActivity, AiQuestionClient, AiJsonValidator, WeatherForecastChartView
+    ├── explorer/                          # ExplorerFragment, ExplorerViewModel, EarthGlobeView, ClimateSimulatorEngine,
+    │                                      # EarthRegionsData, GreenhouseDiagramView, GreenhouseStepAdapter, ExplorerScenarios
+    └── resources/                         # ResourcesFragment, ResourcesViewModel, ResourceAdapter, ResourceFilter
 ```
 
 ---
@@ -504,6 +522,6 @@ Kotlin + ViewBinding.
 
 ### 6.2 Recording in `AI_USAGE_LOG.md`
 After completing any feature using AI assistance:
-1. Open [AI_USAGE_LOG.md](file:///C:/Users/Lau%20Wei%20Zhong/Documents/1.%20UM/1.%20Y2S1/WIA2007%20MoDev/UM-ClimateReady/AI_USAGE_LOG.md).
+1. Open [AI_USAGE_LOG.md](../AI_USAGE_LOG.md).
 2. Append your log entry detailing the AI prompt used, the generated code, and how you manually debugged, reviewed, and tested it on device.
 3. Commit `AI_USAGE_LOG.md` alongside your code.
