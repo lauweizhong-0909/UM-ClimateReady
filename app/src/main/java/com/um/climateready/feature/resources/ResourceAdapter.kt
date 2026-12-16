@@ -4,8 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
+import com.um.climateready.R
 import com.um.climateready.core.model.ClimateResource
 import com.um.climateready.databinding.ItemResourceCardBinding
 
@@ -32,14 +33,28 @@ class ResourceAdapter(
             tvResourceBadge.text = "${categoryLabel(resource.category)} • Verified"
             tvResourceDescription.text = resource.shortDescription
             tvResourceOrg.text = resource.sourceOrganization
-            tvResourcePhone.text = "Hotline: ${resource.phoneNumber}"
+            val hasPhone = resource.phoneNumber.isNotBlank() && !resource.phoneNumber.equals("N/A", ignoreCase = true)
+            tvResourcePhone.text = if (hasPhone) {
+                context.getString(R.string.resources_hotline_format, resource.phoneNumber)
+            } else {
+                context.getString(R.string.resources_hotline_online_only)
+            }
+
+            btnCall.alpha = if (hasPhone) 1f else 0.55f
+            btnCall.text = context.getString(
+                if (hasPhone) R.string.resources_btn_call else R.string.resources_btn_portal_only
+            )
 
             btnCall.setOnClickListener {
-                if (resource.phoneNumber == "N/A") {
-                    Toast.makeText(context, "No hotline available for this resource", Toast.LENGTH_SHORT).show()
+                if (!hasPhone) {
+                    Snackbar.make(root, R.string.resources_snackbar_no_hotline, Snackbar.LENGTH_SHORT).show()
                 } else {
                     val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${resource.phoneNumber}"))
-                    context.startActivity(intent)
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                        Snackbar.make(root, R.string.resources_snackbar_no_hotline, Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
 
@@ -47,8 +62,8 @@ class ResourceAdapter(
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resource.officialUrl))
                 try {
                     context.startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Snackbar.make(root, R.string.resources_snackbar_no_browser, Snackbar.LENGTH_SHORT).show()
                 }
             }
         }

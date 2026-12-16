@@ -10,15 +10,18 @@ import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import com.um.climateready.R
 import com.um.climateready.core.model.KnowledgeCheck
@@ -44,9 +47,11 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
     private var selectedOptionId: String? = null
     private var hasKnowledgeCheck: Boolean = false
     private var selectedTabIndex: Int = 0
+    private var pendingStatusMessage: String? = null
 
     companion object {
         const val REQUEST_KEY_LESSON_UPDATED = "request_key_lesson_updated"
+        const val RESULT_STATUS_MESSAGE = "result_status_message"
         private const val ARG_UNIT_ID = "unit_id"
         private const val STATE_SELECTED_OPTION_ID = "state_selected_option_id"
         private const val STATE_SELECTED_TAB = "state_selected_tab"
@@ -69,6 +74,18 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         return binding.root
     }
 
+    override fun onStart() {
+        super.onStart()
+        val bottomSheet = (dialog as? BottomSheetDialog)
+            ?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        if (bottomSheet != null) {
+            BottomSheetBehavior.from(bottomSheet).apply {
+                skipCollapsed = true
+                state = BottomSheetBehavior.STATE_EXPANDED
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -85,11 +102,7 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
         val repository = LearningRepository(requireContext())
         val unit = repository.getUnitById(unitId)
         if (unit == null) {
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.learning_error_unit_not_found),
-                Toast.LENGTH_SHORT
-            ).show()
+            pendingStatusMessage = getString(R.string.learning_error_unit_not_found)
             dismissAllowingStateLoss()
             return
         }
@@ -289,20 +302,34 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
 
         binding.cardExplanation.visibility = View.VISIBLE
         binding.tvKcExplanation.text = kc.explanation
+        binding.cardQuizUnlockHint.visibility = View.GONE
         binding.btnMarkComplete.alpha = 1f
+    }
+
+    private fun jumpToQuizTab() {
+        binding.tabLessonSections.getTabAt(2)?.select()
+        binding.scrollLessonDetail.post {
+            _binding?.let { b ->
+                b.scrollLessonDetail.smoothScrollTo(0, b.tabLessonSections.top)
+            }
+        }
     }
 
     private fun bindCompleteButton(unit: LearningUnit, repository: LearningRepository) {
         updateCompleteButtonState(unit.isCompleted)
 
+        binding.cardQuizUnlockHint.setOnClickListener {
+            jumpToQuizTab()
+        }
+
         binding.btnMarkComplete.setOnClickListener {
             val newState = !unit.isCompleted
             if (newState && hasKnowledgeCheck && selectedOptionId == null) {
-                binding.tabLessonSections.getTabAt(2)?.select()
-                Toast.makeText(
-                    requireContext(),
-                    "Please answer the Knowledge Check quiz before marking this lesson as complete.",
-                    Toast.LENGTH_SHORT
+                jumpToQuizTab()
+                Snackbar.make(
+                    binding.root,
+                    R.string.learning_snackbar_answer_quiz,
+                    Snackbar.LENGTH_SHORT
                 ).show()
                 return@setOnClickListener
             }
@@ -316,16 +343,21 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
             } else {
                 getString(R.string.learning_toast_incomplete, unit.title)
             }
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
 
             if (newState) {
+                pendingStatusMessage = message
                 dismiss()
+            } else {
+                Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun updateCompleteButtonState(isCompleted: Boolean) {
         val ctx = requireContext()
+        val quizLocked = !isCompleted && hasKnowledgeCheck && selectedOptionId == null
+        binding.cardQuizUnlockHint.visibility = if (quizLocked) View.VISIBLE else View.GONE
+
         with(binding.btnMarkComplete) {
             setTextColor(ContextCompat.getColor(ctx, R.color.white))
             if (isCompleted) {
@@ -335,14 +367,17 @@ class LessonDetailBottomSheet : BottomSheetDialogFragment() {
             } else {
                 text = getString(R.string.learning_btn_mark_complete)
                 backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.learning_incomplete_bg)
-                alpha = if (hasKnowledgeCheck && selectedOptionId == null) 0.55f else 1f
+                alpha = if (quizLocked) 0.55f else 1f
             }
         }
     }
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        parentFragmentManager.setFragmentResult(REQUEST_KEY_LESSON_UPDATED, Bundle.EMPTY)
+        val resultBundle = Bundle().apply {
+            pendingStatusMessage?.let { putString(RESULT_STATUS_MESSAGE, it) }
+        }
+        parentFragmentManager.setFragmentResult(REQUEST_KEY_LESSON_UPDATED, resultBundle)
     }
 
     override fun onDestroyView() {

@@ -1,5 +1,7 @@
 package com.um.climateready.feature.resources
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -9,6 +11,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.snackbar.Snackbar
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentResourcesBinding
 
@@ -36,6 +39,13 @@ class ResourcesFragment : Fragment() {
         binding.rvClimateResources.layoutManager = LinearLayoutManager(requireContext())
         binding.rvClimateResources.adapter = resourceAdapter
 
+        binding.btnQuickDial999.setOnClickListener {
+            dialNumber("999")
+        }
+        binding.btnQuickDialUmSecurity.setOnClickListener {
+            dialNumber("+60379677070")
+        }
+
         viewModel.filteredResources.observe(viewLifecycleOwner) { filtered ->
             resourceAdapter.updateData(filtered)
             binding.tvEmptyState.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
@@ -59,6 +69,14 @@ class ResourcesFragment : Fragment() {
                 else -> "ALL"
             }
             viewModel.setCategory(category)
+        }
+    }
+
+    private fun dialNumber(phone: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+        } catch (_: Exception) {
+            Snackbar.make(binding.root, R.string.resources_snackbar_no_hotline, Snackbar.LENGTH_SHORT).show()
         }
     }
 

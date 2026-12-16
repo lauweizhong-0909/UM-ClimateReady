@@ -9,10 +9,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.CompoundButton
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
 import com.um.climateready.R
 import com.um.climateready.core.model.DataSourceStatus
 import com.um.climateready.core.model.EnvironmentalStatus
@@ -231,7 +231,7 @@ class QuizFragment : Fragment() {
     private fun launchAiWeatherQuiz() {
         val bank = viewModel.getQuestionBank()
         if (bank.size < ScenarioQuizViewModel.AI_QUIZ_TOTAL) {
-            Toast.makeText(requireContext(), "Not enough scenario questions.", Toast.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, "Not enough scenario questions.", Snackbar.LENGTH_SHORT).show()
             return
         }
 
@@ -253,7 +253,7 @@ class QuizFragment : Fragment() {
                     updateCooldownStatusUi()
                     val aiCount = mergedQuestions.count { it.isAiGenerated }
                     val bankCount = mergedQuestions.size - aiCount
-                    val statusToast = when {
+                    val statusBanner = when {
                         aiResult.fromCache -> {
                             val remaining = viewModel.getFormattedRemainingCooldown()
                             "⏱️ Reusing this hour's $aiCount AI + $bankCount fresh Bank (regenerate in $remaining)"
@@ -266,7 +266,6 @@ class QuizFragment : Fragment() {
                             "⚠️ AI unavailable ($reason) — loaded $bankCount offline Bank questions"
                         }
                     }
-                    Toast.makeText(requireContext(), statusToast, Toast.LENGTH_LONG).show()
 
                     QuizSessionStore.sessionTitle = "AI Real-Time Weather Quiz"
                     QuizSessionStore.weatherSnapshot = aiResult.weatherSnapshot
@@ -277,7 +276,10 @@ class QuizFragment : Fragment() {
                     }
                     QuizSessionStore.questions = mergedQuestions
 
-                    startActivity(Intent(requireContext(), ScenarioQuizActivity::class.java))
+                    val sessionIntent = Intent(requireContext(), ScenarioQuizActivity::class.java).apply {
+                        putExtra(ScenarioQuizActivity.EXTRA_SESSION_STATUS_BANNER, statusBanner)
+                    }
+                    startActivity(sessionIntent)
                 }
             } finally {
                 _binding?.btnStartAiQuiz?.apply {
@@ -299,7 +301,7 @@ class QuizFragment : Fragment() {
         )
 
         if (selected.isEmpty()) {
-            Toast.makeText(requireContext(), "No matching offline questions found.", Toast.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, "No matching offline questions found.", Snackbar.LENGTH_SHORT).show()
             return
         }
 
@@ -317,7 +319,7 @@ class QuizFragment : Fragment() {
         binding.btnRefreshLiveWeather.isEnabled = false
         viewModel.refreshLiveWeather { liveStatus ->
             val b = _binding ?: return@refreshLiveWeather
-            val ctx = context ?: return@refreshLiveWeather
+            if (!isAdded) return@refreshLiveWeather
             b.btnRefreshLiveWeather.isEnabled = true
             if (showToast) {
                 val msg = if (liveStatus.statusBadge == DataSourceStatus.LIVE) {
@@ -325,7 +327,7 @@ class QuizFragment : Fragment() {
                 } else {
                     "Offline: using cached weather for ${liveStatus.locationLabel}."
                 }
-                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                Snackbar.make(b.root, msg, Snackbar.LENGTH_SHORT).show()
             }
         }
     }

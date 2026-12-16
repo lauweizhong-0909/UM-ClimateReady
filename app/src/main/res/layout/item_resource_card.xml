@@ -28,13 +28,14 @@
             android:id="@+id/tv_resource_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="@color/climate_green_container"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="2dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_pill_rounded"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
             android:text="Verified"
-            android:textColor="@color/climate_green_primary"
-            android:textSize="11sp" />
+            android:textColor="@color/learning_accent_text"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_resource_description"
@@ -74,7 +75,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Call Hotline" />
+                android:minHeight="48dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/resources_btn_call"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:backgroundTint="@color/climate_green_primary"
+                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_phone_call"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/white" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_visit"
@@ -83,7 +94,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Visit Portal" />
+                android:minHeight="48dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/resources_btn_visit"
+                android:textColor="@color/learning_accent_text"
+                android:textSize="12sp"
+                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_open_external"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/learning_accent_text"
+                app:strokeColor="@color/learning_accent_text" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

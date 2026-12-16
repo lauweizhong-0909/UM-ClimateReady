@@ -36,21 +36,57 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tv_total_score"
+                <!-- Circular Score Progress Ring -->
+                <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="0 / 9"
-                    android:textColor="@color/white"
-                    android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="12dp">
+
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:id="@+id/progress_total_score_ring"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:max="100"
+                        android:progress="0"
+                        app:indicatorColor="@color/um_gold"
+                        app:indicatorSize="120dp"
+                        app:trackColor="#284B66"
+                        app:trackCornerRadius="5dp"
+                        app:trackThickness="10dp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_total_score"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0 / 9"
+                            android:textColor="@color/white"
+                            android:textSize="26sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_total_score_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0%"
+                            android:textColor="#D7E2EB"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/tv_total_band_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_pill_rounded"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="5dp"
@@ -383,9 +419,9 @@
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="Share Result"
-                android:textColor="@color/um_navy"
+                android:textColor="@color/learning_kc_accent"
                 app:cornerRadius="8dp"
-                app:strokeColor="@color/um_navy" />
+                app:strokeColor="@color/learning_kc_accent" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_back_to_hub"
@@ -394,9 +430,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Assessment Hub"
-                android:textColor="@color/climate_green_primary"
+                android:textColor="@color/learning_accent_text"
                 app:cornerRadius="8dp"
-                app:strokeColor="@color/climate_green_primary" />
+                app:strokeColor="@color/learning_accent_text" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton

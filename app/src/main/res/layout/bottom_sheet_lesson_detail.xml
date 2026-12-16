@@ -102,12 +102,19 @@
                 android:text="✍️ Quiz" />
         </com.google.android.material.tabs.TabLayout>
 
+        <!-- Stabilized Tab Content Container (prevents bottom sheet height jump across tabs) -->
+        <FrameLayout
+            android:id="@+id/container_lesson_tab_sections"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="360dp">
+
         <!-- ==================== TAB 1: OVERVIEW (Summary + Key Takeaway) ==================== -->
         <LinearLayout
             android:id="@+id/section_tab_overview"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:orientation="vertical">
 
             <!-- Summary Card -->
@@ -236,7 +243,6 @@
             android:id="@+id/section_tab_campus_tip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:orientation="vertical">
 
             <!-- High-Visibility UM Student Tip Callout Box -->
@@ -382,7 +388,6 @@
             android:id="@+id/section_tab_quiz"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:orientation="vertical">
 
             <!-- CCNA Knowledge Check card -->
@@ -552,12 +557,44 @@
 
         </LinearLayout>
 
+        </FrameLayout>
+
+        <!-- Interactive Unlock Prompt Banner (jumps straight to Quiz tab when tapped) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_quiz_unlock_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/learning_explanation_bg"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/learning_kc_accent"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tv_quiz_unlock_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:lineSpacingExtra="2dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="@string/learning_quiz_unlock_hint"
+                android:textColor="@color/learning_explanation_text"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Mark as Completed button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_mark_complete"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:padding="14dp"
             android:text="@string/learning_btn_mark_complete"
             android:textColor="@color/white"
