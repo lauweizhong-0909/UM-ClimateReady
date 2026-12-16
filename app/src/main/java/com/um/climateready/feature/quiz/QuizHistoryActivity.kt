@@ -1,6 +1,7 @@
 package com.um.climateready.feature.quiz
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
@@ -13,8 +14,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
+import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.util.DisplayRefreshHelper
 import com.um.climateready.core.util.FontScalePreferences
@@ -66,6 +69,14 @@ class QuizHistoryActivity : AppCompatActivity() {
         }
 
         binding.toolbarQuizHistory.setNavigationOnClickListener { finish() }
+        binding.btnHistoryStartQuiz.setOnClickListener {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(MainActivity.EXTRA_TARGET_TAB, R.id.navigation_quiz)
+            }
+            startActivity(intent)
+            finish()
+        }
         quizHistoryRepository = QuizHistoryRepository(this)
 
         renderHistoryList()
@@ -78,11 +89,11 @@ class QuizHistoryActivity : AppCompatActivity() {
 
         if (history.isEmpty()) {
             binding.tvHistorySummaryTitle.text = "Completed Quizzes: 0"
-            binding.tvHistoryEmpty.visibility = View.VISIBLE
+            binding.cardHistoryEmpty.visibility = View.VISIBLE
             return
         }
 
-        binding.tvHistoryEmpty.visibility = View.GONE
+        binding.cardHistoryEmpty.visibility = View.GONE
         val bestPct = history.maxOf { if (it.totalQuestions > 0) (it.score * 100) / it.totalQuestions else 0 }
         binding.tvHistorySummaryTitle.text =
             "Completed Quizzes: ${history.size} • Best Accuracy: $bestPct%"
@@ -184,7 +195,7 @@ class QuizHistoryActivity : AppCompatActivity() {
         val sheetBinding = BottomSheetQuizReviewBinding.inflate(layoutInflater)
         val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
 
-        val (scoreTextRes, scoreBgRes) = scoreColors(entry.score)
+        val (scoreTextRes, scoreBgRes) = scoreColors(entry.score, entry.totalQuestions)
         sheetBinding.tvReviewScorePill.text = "Quiz $quizNumber • ${entry.score} / ${entry.totalQuestions}"
         sheetBinding.tvReviewScorePill.setTextColor(ContextCompat.getColor(this, scoreTextRes))
         ViewCompat.setBackgroundTintList(
@@ -211,6 +222,7 @@ class QuizHistoryActivity : AppCompatActivity() {
             } else {
                 Triple("✕ Incorrect", R.color.score_red, R.color.score_red_container)
             }
+            cardBinding.cardQuizReviewItem.strokeColor = ContextCompat.getColor(this, statusTextRes)
             cardBinding.tvReviewStatusBadge.text = statusLabel
             cardBinding.tvReviewStatusBadge.setTextColor(ContextCompat.getColor(this, statusTextRes))
             ViewCompat.setBackgroundTintList(
@@ -250,6 +262,8 @@ class QuizHistoryActivity : AppCompatActivity() {
 
         sheetBinding.btnCloseReview.setOnClickListener { dialog.dismiss() }
         dialog.setContentView(sheetBinding.root)
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.show()
     }
 

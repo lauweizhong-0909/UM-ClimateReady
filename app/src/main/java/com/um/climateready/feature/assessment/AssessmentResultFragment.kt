@@ -1,6 +1,7 @@
 package com.um.climateready.feature.assessment
 
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -88,6 +89,16 @@ class AssessmentResultFragment : Fragment() {
         }
 
         binding.tvTotalScore.text = "${result.totalScore} / ${result.maxScore}"
+        val pct = if (result.maxScore > 0) (result.totalScore * 100) / result.maxScore else 0
+        binding.tvTotalScorePct.text = "$pct%"
+        val ringColor = when {
+            result.totalScore >= 7 -> Color.parseColor("#66BB6A")
+            result.totalScore >= 4 -> ContextCompat.getColor(requireContext(), R.color.um_gold)
+            else -> Color.parseColor("#EF5350")
+        }
+        binding.progressTotalScoreRing.setIndicatorColor(ringColor)
+        binding.progressTotalScoreRing.setProgressCompat(pct, true)
+
         binding.tvTotalBandBadge.text = result.totalBand.label
         applyPillColors(
             binding.tvTotalBandBadge,

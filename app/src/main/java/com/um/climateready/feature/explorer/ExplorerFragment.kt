@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -17,6 +16,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.slider.Slider
 import com.google.android.material.tabs.TabLayoutMediator
 import com.um.climateready.R
 import com.um.climateready.databinding.FragmentExplorerBinding
@@ -48,6 +48,7 @@ class ExplorerFragment : Fragment() {
             viewModel.selectedScenario = savedInstanceState.getString(KEY_SCENARIO, viewModel.selectedScenario) ?: "1.5"
             viewModel.currentStep = savedInstanceState.getInt(KEY_STEP, viewModel.currentStep).coerceIn(1, 6)
             viewModel.selectedRegionId = savedInstanceState.getString(KEY_REGION_ID, viewModel.selectedRegionId) ?: "um"
+            viewModel.activeSectionTab = savedInstanceState.getInt(KEY_SECTION_TAB, viewModel.activeSectionTab).coerceIn(0, 1)
             viewModel.updateFactors(
                 ClimateFactors(
                     co2Ppm = savedInstanceState.getInt(KEY_CO2, viewModel.currentFactors.co2Ppm),
@@ -57,6 +58,9 @@ class ExplorerFragment : Fragment() {
                 )
             )
         }
+
+        // 0. Top Segmented Section Toggle (3D Earth Simulator vs Mechanism & Scenarios)
+        setupSectionToggle()
 
         // 1. 3D Earth Spheroid interactions
         binding.earthGlobeView.setOnRegionTappedListener { region ->
@@ -89,6 +93,35 @@ class ExplorerFragment : Fragment() {
         applyClimateSimulation()
         selectRegion(EarthRegionsData.byId(viewModel.selectedRegionId), animateGlobe = false)
         showScenario(viewModel.selectedScenario, animateBadge = false)
+    }
+
+    private fun setupSectionToggle() {
+        val initialBtnId = if (viewModel.activeSectionTab == 1) {
+            binding.btnExplorerTabMechanism.id
+        } else {
+            binding.btnExplorerTabGlobe.id
+        }
+        binding.toggleExplorerSection.check(initialBtnId)
+        applySectionVisibility(viewModel.activeSectionTab)
+
+        binding.toggleExplorerSection.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val tabIdx = if (checkedId == binding.btnExplorerTabMechanism.id) 1 else 0
+            viewModel.activeSectionTab = tabIdx
+            applySectionVisibility(tabIdx)
+            binding.scrollExplorer.scrollTo(0, 0)
+        }
+    }
+
+    private fun applySectionVisibility(tabIdx: Int) {
+        val showGlobe = tabIdx == 0
+        binding.sectionExplorerGlobe.visibility = if (showGlobe) View.VISIBLE else View.GONE
+        binding.sectionExplorerMechanism.visibility = if (showGlobe) View.GONE else View.VISIBLE
+        if (!showGlobe) {
+            binding.earthGlobeView.setAutoSpin(false)
+        } else {
+            binding.earthGlobeView.setAutoSpin(viewModel.autoSpinEnabled)
+        }
     }
 
     private fun setupGreenhouseCarousel() {
@@ -146,27 +179,23 @@ class ExplorerFragment : Fragment() {
     }
 
     private fun setupClimateFactorControls() {
-        val listener = object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (!fromUser) return
-                viewModel.updateFactors(
-                    ClimateFactors(
-                        co2Ppm = 280 + binding.seekCo2.progress,
-                        methanePpm = 0.7 + (binding.seekCh4.progress / 10.0),
-                        deforestationPercent = binding.seekDeforestation.progress,
-                        cleanEnergyPercent = binding.seekCleanEnergy.progress
-                    )
+        val changeListener = Slider.OnChangeListener { _, _, fromUser ->
+            if (!fromUser) return@OnChangeListener
+            viewModel.updateFactors(
+                ClimateFactors(
+                    co2Ppm = binding.sliderCo2.value.roundToInt(),
+                    methanePpm = binding.sliderCh4.value.roundToInt() / 10.0,
+                    deforestationPercent = binding.sliderDeforestation.value.roundToInt(),
+                    cleanEnergyPercent = binding.sliderCleanEnergy.value.roundToInt()
                 )
-                applyClimateSimulation()
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            )
+            applyClimateSimulation()
         }
 
-        binding.seekCo2.setOnSeekBarChangeListener(listener)
-        binding.seekCh4.setOnSeekBarChangeListener(listener)
-        binding.seekDeforestation.setOnSeekBarChangeListener(listener)
-        binding.seekCleanEnergy.setOnSeekBarChangeListener(listener)
+        binding.sliderCo2.addOnChangeListener(changeListener)
+        binding.sliderCh4.addOnChangeListener(changeListener)
+        binding.sliderDeforestation.addOnChangeListener(changeListener)
+        binding.sliderCleanEnergy.addOnChangeListener(changeListener)
 
         binding.btnPresetNetZero.setOnClickListener {
             viewModel.updateFactors(ClimateFactors(co2Ppm = 350, methanePpm = 1.2, deforestationPercent = 10, cleanEnergyPercent = 90))
@@ -187,10 +216,10 @@ class ExplorerFragment : Fragment() {
 
     private fun syncSlidersToFactors() {
         val factors = viewModel.currentFactors
-        binding.seekCo2.progress = (factors.co2Ppm - 280).coerceIn(0, 370)
-        binding.seekCh4.progress = Math.round((factors.methanePpm - 0.7) * 10.0).toInt().coerceIn(0, 28)
-        binding.seekDeforestation.progress = factors.deforestationPercent.coerceIn(0, 100)
-        binding.seekCleanEnergy.progress = factors.cleanEnergyPercent.coerceIn(0, 100)
+        binding.sliderCo2.value = factors.co2Ppm.coerceIn(280, 650).toFloat()
+        binding.sliderCh4.value = (factors.methanePpm * 10.0).roundToInt().coerceIn(7, 35).toFloat()
+        binding.sliderDeforestation.value = factors.deforestationPercent.coerceIn(0, 100).toFloat()
+        binding.sliderCleanEnergy.value = factors.cleanEnergyPercent.coerceIn(0, 100).toFloat()
     }
 
     private fun applyClimateSimulation() {
@@ -419,6 +448,7 @@ class ExplorerFragment : Fragment() {
         outState.putString(KEY_SCENARIO, viewModel.selectedScenario)
         outState.putInt(KEY_STEP, viewModel.currentStep)
         outState.putString(KEY_REGION_ID, viewModel.selectedRegionId)
+        outState.putInt(KEY_SECTION_TAB, viewModel.activeSectionTab)
         outState.putInt(KEY_CO2, factors.co2Ppm)
         outState.putDouble(KEY_CH4, factors.methanePpm)
         outState.putInt(KEY_DEFOREST, factors.deforestationPercent)
@@ -435,6 +465,7 @@ class ExplorerFragment : Fragment() {
         private const val KEY_SCENARIO = "selected_scenario"
         private const val KEY_STEP = "greenhouse_step"
         private const val KEY_REGION_ID = "earth_region_id"
+        private const val KEY_SECTION_TAB = "explorer_section_tab"
         private const val KEY_CO2 = "sim_co2"
         private const val KEY_CH4 = "sim_ch4"
         private const val KEY_DEFOREST = "sim_deforest"

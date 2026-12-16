@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +19,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.um.climateready.MainActivity
 import com.um.climateready.R
 import com.um.climateready.core.model.QuestionType
@@ -40,6 +43,10 @@ class ScenarioQuizActivity : AppCompatActivity() {
     private lateinit var binding: ActivityScenarioQuizSessionBinding
     private val viewModel: ScenarioQuizViewModel by viewModels()
     private lateinit var quizHistoryRepository: QuizHistoryRepository
+
+    companion object {
+        const val EXTRA_SESSION_STATUS_BANNER = "extra_session_status_banner"
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(FontScalePreferences.wrapContext(newBase))
@@ -76,7 +83,13 @@ class ScenarioQuizActivity : AppCompatActivity() {
 
         quizHistoryRepository = QuizHistoryRepository(this)
         binding.toolbarQuizSession.title = QuizSessionStore.sessionTitle
-        binding.toolbarQuizSession.setNavigationOnClickListener { finish() }
+        binding.toolbarQuizSession.setNavigationOnClickListener { confirmExitIfInProgress() }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                confirmExitIfInProgress()
+            }
+        })
 
         if (viewModel.getCurrentQuestion() == null && !viewModel.isCompleted) {
             val loaded = QuizSessionStore.questions
@@ -87,6 +100,13 @@ class ScenarioQuizActivity : AppCompatActivity() {
             }
             viewModel.configureSession(loaded.size)
             loaded.forEach { viewModel.addQuestion(it) }
+        }
+
+        if (savedInstanceState == null) {
+            val statusBanner = intent.getStringExtra(EXTRA_SESSION_STATUS_BANNER)
+            if (!statusBanner.isNullOrBlank()) {
+                Snackbar.make(binding.quizSessionRoot, statusBanner, Snackbar.LENGTH_LONG).show()
+            }
         }
 
         binding.cardSessionOptA.setOnClickListener { onChoiceSelected("A") }
@@ -102,6 +122,22 @@ class ScenarioQuizActivity : AppCompatActivity() {
         }
 
         restoreOrRender()
+    }
+
+    private fun confirmExitIfInProgress() {
+        if (viewModel.isCompleted || viewModel.totalQuestions <= 0) {
+            finish()
+            return
+        }
+        val currentNum = (viewModel.currentQuestionIndex + 1).coerceAtMost(viewModel.totalQuestions)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.quiz_exit_dialog_title)
+            .setMessage(getString(R.string.quiz_exit_dialog_message, currentNum, viewModel.totalQuestions))
+            .setNegativeButton(R.string.quiz_exit_dialog_stay, null)
+            .setPositiveButton(R.string.quiz_exit_dialog_leave) { _, _ ->
+                finish()
+            }
+            .show()
     }
 
     private fun restoreOrRender() {
@@ -123,13 +159,14 @@ class ScenarioQuizActivity : AppCompatActivity() {
     private fun renderQuestion(question: QuizUiQuestion) {
         binding.layoutActiveQuestion.visibility = View.VISIBLE
         binding.cardSessionCompleted.visibility = View.GONE
+        binding.progressSession.visibility = View.VISIBLE
         binding.scrollQuizSession.scrollTo(0, 0)
 
         val total = viewModel.totalQuestions
         val currentNum = viewModel.currentQuestionIndex + 1
         binding.tvSessionProgress.text = "Question $currentNum of $total"
         binding.progressSession.max = total
-        binding.progressSession.progress = currentNum
+        binding.progressSession.setProgressCompat(currentNum, true)
 
         // Category badge
         binding.tvSessionCategoryBadge.text = when (question.category.uppercase()) {
@@ -351,6 +388,7 @@ class ScenarioQuizActivity : AppCompatActivity() {
         }
 
         binding.layoutActiveQuestion.visibility = View.GONE
+        binding.progressSession.visibility = View.GONE
         binding.cardSessionCompleted.visibility = View.VISIBLE
         binding.tvCompletedScore.text = "Score: ${viewModel.score} / ${viewModel.totalQuestions}"
         val pct = if (viewModel.totalQuestions > 0) (viewModel.score * 100) / viewModel.totalQuestions else 0

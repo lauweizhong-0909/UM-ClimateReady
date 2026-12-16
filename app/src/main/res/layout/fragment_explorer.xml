@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollExplorer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -28,11 +29,50 @@
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
+        <!-- Top Segmented View Switcher: Eliminates vertical stacking & gesture conflicts -->
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleExplorerSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExplorerTabGlobe"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/explorer_tab_globe"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExplorerTabMechanism"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/explorer_tab_mechanism"
+                android:textSize="12sp" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- ==================== SECTION 1: 3D EARTH SIMULATOR ==================== -->
+        <LinearLayout
+            android:id="@+id/sectionExplorerGlobe"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
         <!-- Interactive 3D Earth Spheroid & Climate Factor Simulator Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             app:cardCornerRadius="14dp"
             app:cardElevation="2dp"
             app:cardBackgroundColor="@color/card_surface">
@@ -178,7 +218,7 @@
                                 android:textSize="11sp" />
                         </LinearLayout>
 
-                        <!-- Slider 1: CO2 -->
+                        <!-- Slider 1: CO2 (Material 3 Slider, 280..650 ppm) -->
                         <TextView
                             android:id="@+id/tvSliderCo2"
                             android:layout_width="match_parent"
@@ -189,66 +229,90 @@
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
-                        <SeekBar
-                            android:id="@+id/seekCo2"
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderCo2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:max="370"
-                            android:progress="140" />
+                            android:contentDescription="CO2 Concentration"
+                            android:stepSize="1.0"
+                            android:value="420.0"
+                            android:valueFrom="280.0"
+                            android:valueTo="650.0"
+                            app:labelBehavior="gone"
+                            app:thumbColor="@color/climate_green_primary"
+                            app:trackColorActive="@color/climate_green_primary" />
 
-                        <!-- Slider 2: CH4 Methane -->
+                        <!-- Slider 2: CH4 Methane (Material 3 Slider, 7..35 tenths = 0.7..3.5 ppm) -->
                         <TextView
                             android:id="@+id/tvSliderCh4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:text="CH₄ (Methane): 1.9 ppm"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
-                        <SeekBar
-                            android:id="@+id/seekCh4"
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderCh4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:max="28"
-                            android:progress="12" />
+                            android:contentDescription="Methane Concentration"
+                            android:stepSize="1.0"
+                            android:value="19.0"
+                            android:valueFrom="7.0"
+                            android:valueTo="35.0"
+                            app:labelBehavior="gone"
+                            app:thumbColor="@color/climate_green_primary"
+                            app:trackColorActive="@color/climate_green_primary" />
 
-                        <!-- Slider 3: Deforestation -->
+                        <!-- Slider 3: Deforestation (Material 3 Slider, 0..100%) -->
                         <TextView
                             android:id="@+id/tvSliderDeforestation"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:text="Deforestation &amp; Land Clearing: 50%"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
-                        <SeekBar
-                            android:id="@+id/seekDeforestation"
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderDeforestation"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:max="100"
-                            android:progress="50" />
+                            android:contentDescription="Deforestation Percentage"
+                            android:stepSize="1.0"
+                            android:value="50.0"
+                            android:valueFrom="0.0"
+                            android:valueTo="100.0"
+                            app:labelBehavior="gone"
+                            app:thumbColor="@color/climate_green_primary"
+                            app:trackColorActive="@color/climate_green_primary" />
 
-                        <!-- Slider 4: Clean Energy -->
+                        <!-- Slider 4: Clean Energy (Material 3 Slider, 0..100%) -->
                         <TextView
                             android:id="@+id/tvSliderCleanEnergy"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:text="Clean Energy Adoption: 35%"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
-                        <SeekBar
-                            android:id="@+id/seekCleanEnergy"
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderCleanEnergy"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:max="100"
-                            android:progress="35" />
+                            android:contentDescription="Clean Energy Adoption Percentage"
+                            android:stepSize="1.0"
+                            android:value="35.0"
+                            android:valueFrom="0.0"
+                            android:valueTo="100.0"
+                            app:labelBehavior="gone"
+                            app:thumbColor="@color/climate_green_primary"
+                            app:trackColorActive="@color/climate_green_primary" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -305,11 +369,21 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        </LinearLayout>
+
+        <!-- ==================== SECTION 2: MECHANISM & WARMING SCENARIOS ==================== -->
+        <LinearLayout
+            android:id="@+id/sectionExplorerMechanism"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
         <!-- Interactive 6-Step Greenhouse Horizontal Carousel Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             app:cardCornerRadius="14dp"
             app:cardElevation="2dp"
             app:cardBackgroundColor="@color/card_surface">
@@ -479,7 +553,7 @@
                     android:layout_marginTop="12dp"
                     android:lineSpacingExtra="4dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:background="@drawable/bg_pill_rounded"
+                    android:background="@drawable/bg_box_rounded_10dp"
                     android:backgroundTint="@color/climate_green_container"
                     android:padding="12dp"
                     android:textColor="@color/text_primary" />
@@ -494,6 +568,8 @@
                     android:textSize="11sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

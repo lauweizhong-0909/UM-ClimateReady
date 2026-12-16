@@ -2,7 +2,9 @@ package com.um.climateready.feature.shell
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -93,12 +95,13 @@ class HomeFragment : Fragment() {
         val dialogBinding = DialogHomeSettingsBinding.inflate(layoutInflater)
 
         when (ThemePreferences.getSavedMode(ctx)) {
-            ThemePreferences.MODE_LIGHT -> dialogBinding.rbThemeLight.isChecked = true
-            ThemePreferences.MODE_DARK -> dialogBinding.rbThemeDark.isChecked = true
-            else -> dialogBinding.rbThemeSystem.isChecked = true
+            ThemePreferences.MODE_LIGHT -> dialogBinding.toggleSettingsTheme.check(dialogBinding.btnThemeLight.id)
+            ThemePreferences.MODE_DARK -> dialogBinding.toggleSettingsTheme.check(dialogBinding.btnThemeDark.id)
+            else -> dialogBinding.toggleSettingsTheme.check(dialogBinding.btnThemeSystem.id)
         }
 
         val previousFontMode = FontScalePreferences.getSavedMode(ctx)
+        val osSystemFontScale = Resources.getSystem().configuration.fontScale.coerceAtLeast(0.85f)
         fun updateFontSliderLabels(index: Int) {
             val activeColor = ContextCompat.getColor(ctx, R.color.text_primary)
             val inactiveColor = ContextCompat.getColor(ctx, R.color.text_secondary)
@@ -112,6 +115,10 @@ class HomeFragment : Fragment() {
             dialogBinding.tvFontStopNormal.setTextColor(if (index == 1) activeColor else inactiveColor)
             dialogBinding.tvFontStopLarge.setTextColor(if (index == 2) activeColor else inactiveColor)
             dialogBinding.tvFontStopExtraLarge.setTextColor(if (index == 3) activeColor else inactiveColor)
+
+            val previewMode = FontScalePreferences.sliderIndexToMode(index)
+            val previewScale = FontScalePreferences.resolveFontScale(previewMode, osSystemFontScale)
+            dialogBinding.tvFontLivePreview.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f * previewScale)
         }
 
         val initialFontIdx = FontScalePreferences.modeToSliderIndex(previousFontMode)
@@ -187,9 +194,9 @@ class HomeFragment : Fragment() {
                 WeatherNotificationHelper.setAlertsEnabled(ctx, alertsEnabled)
                 WeatherAlertScheduler.scheduleAll(ctx)
 
-                val selectedMode = when (dialogBinding.rgSettingsTheme.checkedRadioButtonId) {
-                    dialogBinding.rbThemeLight.id -> ThemePreferences.MODE_LIGHT
-                    dialogBinding.rbThemeDark.id -> ThemePreferences.MODE_DARK
+                val selectedMode = when (dialogBinding.toggleSettingsTheme.checkedButtonId) {
+                    dialogBinding.btnThemeLight.id -> ThemePreferences.MODE_LIGHT
+                    dialogBinding.btnThemeDark.id -> ThemePreferences.MODE_DARK
                     else -> ThemePreferences.MODE_SYSTEM
                 }
                 ThemePreferences.saveAndApply(ctx, selectedMode)

@@ -17,6 +17,17 @@
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@color/text_primary" />
 
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progressSession"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="8"
+        android:progress="1"
+        app:indicatorColor="@color/climate_green_primary"
+        app:trackColor="@color/divider_line"
+        app:trackCornerRadius="0dp"
+        app:trackThickness="4dp" />
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollQuizSession"
         android:layout_width="match_parent"
@@ -97,17 +108,7 @@
                     </com.google.android.material.chip.ChipGroup>
                 </LinearLayout>
 
-                <ProgressBar
-                    android:id="@+id/progressSession"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="6dp"
-                    android:layout_marginTop="8dp"
-                    android:max="8"
-                    android:progress="1"
-                    android:progressTint="@color/climate_green_primary" />
-
-                <!-- JPJ Scenario Illustration Card (shown for offline bank questions with matching asset) -->
+                <!-- Scenario Illustration Card (shown for offline bank questions with matching asset) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardSessionIllustration"
                     android:layout_width="match_parent"

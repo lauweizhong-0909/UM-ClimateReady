@@ -2,12 +2,13 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardQuizReviewItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
     app:cardCornerRadius="12dp"
     app:cardElevation="1dp"
-    app:strokeWidth="1dp"
+    app:strokeWidth="1.5dp"
     app:strokeColor="@color/divider_line"
     app:cardBackgroundColor="@color/card_surface">
 
@@ -56,15 +57,15 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <!-- Your Answer Pill Box -->
+        <!-- Your Answer Rounded Box -->
         <LinearLayout
             android:id="@+id/boxYourAnswer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:orientation="vertical"
-            android:padding="10dp"
-            android:background="@drawable/bg_pill_rounded">
+            android:padding="12dp"
+            android:background="@drawable/bg_box_rounded_10dp">
 
             <TextView
                 android:id="@+id/tvYourAnswerLabel"
@@ -90,8 +91,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:orientation="vertical"
-            android:padding="10dp"
-            android:background="@drawable/bg_pill_rounded"
+            android:padding="12dp"
+            android:background="@drawable/bg_box_rounded_10dp"
             android:visibility="gone">
 
             <TextView

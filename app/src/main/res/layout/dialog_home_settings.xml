@@ -13,7 +13,7 @@
         android:paddingTop="12dp"
         android:paddingBottom="8dp">
 
-        <!-- Section 1: Theme Mode -->
+        <!-- Section 1: Theme Mode (Compact Horizontal Segmented Buttons) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -22,31 +22,50 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <RadioGroup
-            android:id="@+id/rgSettingsTheme"
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleSettingsTheme"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="vertical">
+            android:layout_marginTop="8dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
 
-            <RadioButton
-                android:id="@+id/rbThemeSystem"
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnThemeSystem"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_theme_system" />
+                android:layout_weight="1"
+                android:contentDescription="@string/settings_theme_system"
+                android:minHeight="48dp"
+                android:paddingHorizontal="6dp"
+                android:text="@string/settings_theme_btn_system"
+                android:textSize="12sp" />
 
-            <RadioButton
-                android:id="@+id/rbThemeLight"
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnThemeLight"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_theme_light" />
+                android:layout_weight="1"
+                android:contentDescription="@string/settings_theme_light"
+                android:minHeight="48dp"
+                android:paddingHorizontal="6dp"
+                android:text="@string/settings_theme_btn_light"
+                android:textSize="12sp" />
 
-            <RadioButton
-                android:id="@+id/rbThemeDark"
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnThemeDark"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_theme_dark" />
-        </RadioGroup>
+                android:layout_weight="1"
+                android:contentDescription="@string/settings_theme_dark"
+                android:minHeight="48dp"
+                android:paddingHorizontal="6dp"
+                android:text="@string/settings_theme_btn_dark"
+                android:textSize="12sp" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <View
             android:layout_width="match_parent"
@@ -150,6 +169,30 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
+
+        <!-- Live Font Scale Preview Box -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            app:cardBackgroundColor="@color/bg_light"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/divider_line"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tvFontLivePreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:lineSpacingExtra="2dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
+                android:text="@string/settings_font_preview"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+        </com.google.android.material.card.MaterialCardView>
 
         <View
             android:layout_width="match_parent"

@@ -50,8 +50,12 @@
     <string name="settings_theme_system">Follow System Default</string>
     <string name="settings_theme_light">Light Mode</string>
     <string name="settings_theme_dark">Dark Mode</string>
+    <string name="settings_theme_btn_system">System</string>
+    <string name="settings_theme_btn_light">Light</string>
+    <string name="settings_theme_btn_dark">Dark</string>
     <string name="settings_font_header">Text Size (Font Only)</string>
     <string name="settings_font_desc">Adjusts text size only without zooming icons, images, or layout.</string>
+    <string name="settings_font_preview">Preview: Heavy rain warning near UM PJ Gate (31.5°C)</string>
     <string name="settings_font_system">Follow System Default</string>
     <string name="settings_font_normal">Normal (100%)</string>
     <string name="settings_font_large">Large (120%)</string>
@@ -107,6 +111,8 @@
     <string name="learning_option_format">%1$s. %2$s</string>
     <string name="learning_btn_mark_complete">Mark as Completed</string>
     <string name="learning_btn_completed_undo">✓  Completed — Undo</string>
+    <string name="learning_quiz_unlock_hint">✍️ Answer the Knowledge Check in the Quiz tab to unlock completion — Tap to jump →</string>
+    <string name="learning_snackbar_answer_quiz">Please complete the Knowledge Check quiz above first.</string>
     <string name="learning_toast_completed">✓ \"%1$s\" marked as completed!</string>
     <string name="learning_toast_incomplete">\"%1$s\" marked as incomplete.</string>
     <string name="learning_error_unit_not_found">Unable to load this learning unit.</string>
@@ -151,6 +157,15 @@
     <string name="quiz_btn_start_practice_plural">Start Practice (%1$d Questions)</string>
     <string name="quiz_btn_history_empty">View Quiz History</string>
     <string name="quiz_btn_history_count">View Quiz History (%1$d)</string>
+    <string name="quiz_history_title">Quiz &amp; Practice History</string>
+    <string name="quiz_history_summary_sub">Tap any completed session below to review every question, your answer, and safety explanations.</string>
+    <string name="quiz_history_empty_title">No Completed Quizzes Yet</string>
+    <string name="quiz_history_empty_desc">Complete an 8-question AI Real-Time Weather Quiz or a 5–20 question Custom Practice session to track your accuracy and review explanations here.</string>
+    <string name="quiz_history_btn_start">Go to AI Quiz &amp; Practice</string>
+    <string name="quiz_exit_dialog_title">Leave Current Quiz?</string>
+    <string name="quiz_exit_dialog_message">You are on Question %1$d of %2$d. Exiting now will discard your unfinished quiz progress.</string>
+    <string name="quiz_exit_dialog_stay">Continue Quiz</string>
+    <string name="quiz_exit_dialog_leave">Exit Quiz</string>
 
     <!-- Module 4: Explorer -->
     <string name="explorer_illustration_badge">Simplified educational illustration</string>
@@ -164,10 +179,23 @@
     <string name="explorer_sim_consequences_format">Sea-Level Rise: +%1$.2fm • Arctic Sea Ice Remaining: %2$d%%</string>
     <string name="explorer_region_badge_format">%1$s • Risk %2$d%%</string>
     <string name="explorer_region_forecast_format">Simulated Local Warming: +%1$.1f°C (%2$.1f× global) • %3$s</string>
+    <string name="explorer_tab_globe">🌍 3D Earth Simulator</string>
+    <string name="explorer_tab_mechanism">📖 Mechanism &amp; Scenarios</string>
 
     <!-- Module 5: Directory -->
     <string name="resources_title">UM Climate Directory</string>
     <string name="resources_subtitle">12 Verified Campus &amp; National Support Contacts</string>
+    <string name="resources_emergency_title">🚨 24/7 Emergency Quick-Dial</string>
+    <string name="resources_emergency_desc">Tap to dial immediately during severe flooding, medical, or campus emergencies.</string>
+    <string name="resources_btn_dial_999">999 Emergency</string>
+    <string name="resources_btn_dial_um_security">UM Security (24h)</string>
+    <string name="resources_btn_call">Call Hotline</string>
+    <string name="resources_btn_portal_only">Online Only</string>
+    <string name="resources_btn_visit">Visit Portal</string>
+    <string name="resources_hotline_format">Hotline: %1$s</string>
+    <string name="resources_hotline_online_only">Hotline: Online Portal Only</string>
+    <string name="resources_snackbar_no_hotline">No phone hotline for this agency — tap Visit Portal instead.</string>
+    <string name="resources_snackbar_no_browser">Unable to open browser on this device.</string>
     <string name="resources_search_hint">Search contacts, facilities, hotlines…</string>
     <string name="resources_chip_all">All</string>
     <string name="resources_chip_rain">Heavy Rain</string>

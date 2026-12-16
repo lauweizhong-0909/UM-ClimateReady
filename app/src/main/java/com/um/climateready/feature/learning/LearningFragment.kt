@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.snackbar.Snackbar
 import com.um.climateready.R
 import com.um.climateready.core.model.LearningUnit
 import com.um.climateready.core.util.LearningDataHelper
@@ -121,8 +122,12 @@ class LearningFragment : Fragment() {
         childFragmentManager.setFragmentResultListener(
             LessonDetailBottomSheet.REQUEST_KEY_LESSON_UPDATED,
             viewLifecycleOwner
-        ) { _, _ ->
+        ) { _, bundle ->
             refreshLearningUi()
+            val statusMsg = bundle.getString(LessonDetailBottomSheet.RESULT_STATUS_MESSAGE)
+            if (!statusMsg.isNullOrBlank() && _binding != null) {
+                Snackbar.make(binding.root, statusMsg, Snackbar.LENGTH_SHORT).show()
+            }
         }
     }
 

@@ -12,6 +12,7 @@ class ExplorerViewModel : ViewModel() {
     var currentStep: Int = 1
     var selectedRegionId: String = "um"
     var autoSpinEnabled: Boolean = false
+    var activeSectionTab: Int = 0
 
     var currentFactors: ClimateFactors = ClimateFactors()
         private set
